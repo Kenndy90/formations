@@ -1,0 +1,67 @@
+<p><strong>Un réseau local relie les machines d'un même lieu grâce à des switchs qui lisent les adresses MAC.</strong> C'est le premier réseau que tu installeras et configureras.</p>
+<p>Imagine une multiprise réseau : tout ce qui entre par une prise ressort par toutes les autres. <strong>C'est un hub (concentrateur).</strong> Tous les PC branchés reçoivent tout.</p>
+<p><strong>Problème : si deux PC parlent en même temps, les signaux se mélangent.</strong> C'est une <strong>collision</strong>. Et chacun lit les messages des autres. <strong>Alors tu remplaces la multiprise par une boîte qui apprend.</strong> Quand une trame arrive sur le port 3 depuis la MAC <code>AA:AA</code>, elle note « AA:AA est au port 3 ». Ensuite, elle n'envoie les trames pour AA:AA que sur le port 3. <strong>C'est le switch</strong>, et son carnet s'appelle <strong>la table d'adresses MAC</strong> (ou table CAM). Chaque port devient un tuyau privé en full-duplex : plus de collisions.</p>
+<figure class="anim" data-anim="switch-mac"></figure>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le switch range ses ports selon les adresses MAC. Mais où lit-il ces adresses, et comment le message est-il emballé sur le câble ?</p></aside>
+<h3>À quoi ressemble une trame Ethernet</h3>
+<div class="table-wrap"><table><tr><th><p>Champ</p></th><th><p>Taille</p></th><th><p>Rôle</p></th></tr><tr><td><p>Préambule</p></td><td><p>8 octets</p></td><td><p>Réveiller le récepteur et caler son horloge</p></td></tr><tr><td><p>MAC destination</p></td><td><p>6 octets</p></td><td><p>À qui c'est</p></td></tr><tr><td><p>MAC source</p></td><td><p>6 octets</p></td><td><p>De qui ça vient (le switch apprend avec ce champ)</p></td></tr><tr><td><p>EtherType</p></td><td><p>2 octets</p></td><td><p>Ce qu'il y a dedans (0x0800 = IPv4, 0x0806 = ARP, 0x86DD = IPv6)</p></td></tr><tr><td><p>Données</p></td><td><p>46 à 1 500 octets</p></td><td><p>Le paquet IP. <strong>1 500 octets est la MTU standard.</strong></p></td></tr><tr><td><p>FCS</p></td><td><p>4 octets</p></td><td><p>Le CRC qui détecte les erreurs</p></td></tr></table></div>
+<p><strong>Problème : le switch reçoit une trame pour une MAC qu'il ne connaît pas encore.</strong> <strong>Alors il l'envoie sur tous les ports sauf celui d'arrivée</strong>, et attend la réponse pour apprendre. <strong>C'est l'inondation (flooding).</strong> Une trame envoyée exprès à tout le monde porte l'adresse <code>FF:FF:FF:FF:FF:FF</code> : <strong>c'est un broadcast.</strong> Toutes les machines qui reçoivent le même broadcast forment <strong>un domaine de diffusion.</strong></p>
+<p><strong>Problème : ton PC veut parler à </strong><strong><code>192.168.1.1</code></strong><strong>, mais le switch ne comprend que les adresses MAC.</strong> <strong>Alors ton PC crie à tout le réseau</strong> (broadcast) : « Qui a l'adresse 192.168.1.1 ? ». Le propriétaire répond avec sa MAC, et ton PC la garde en mémoire. <strong>C'est le protocole ARP</strong>, et cette mémoire est <strong>la table ARP</strong> (<code>arp -a</code> sur ton PC pour la voir).</p>
+<p><strong>Problème : la comptabilité, les invités et les caméras sont sur le même switch.</strong> Un invité peut espionner la comptabilité, et les broadcasts de tous gênent tout le monde. <strong>Alors tu découpes le switch en plusieurs switchs virtuels</strong>, chacun avec son numéro. Un port du VLAN 10 ne parle jamais directement à un port du VLAN 20. <strong>C'est le VLAN</strong> (Virtual LAN). Chaque VLAN est un domaine de diffusion séparé. Pour passer d'un VLAN à l'autre, il faudra un routeur (module 5).</p>
+<p><strong>Problème : ton bâtiment a deux étages, donc deux switchs, et chaque VLAN existe aux deux étages.</strong> Il faudrait un câble par VLAN entre les switchs. <strong>Alors tu fais passer tous les VLAN dans un seul câble</strong>, en collant sur chaque trame une petite étiquette de 4 octets avec son numéro de VLAN. <strong>C'est un lien trunk, et l'étiquette est la norme 802.1Q.</strong> Un port qui appartient à un seul VLAN (pour un PC) est un <strong>port d'accès</strong>. Le VLAN dont les trames passent sans étiquette sur un trunk est le <strong>VLAN natif</strong> (le 1 par défaut).</p>
+<p><strong>Problème : si le câble entre les deux switchs est coupé, l'étage est isolé.</strong> Tu ajoutes un deuxième câble. Catastrophe : un broadcast tourne alors en rond à l'infini entre les deux switchs et sature tout en quelques secondes. <strong>C'est une tempête de broadcast.</strong> <strong>Alors les switchs se mettent d'accord pour bloquer un des chemins</strong>, et le débloquent seulement si l'autre tombe. Ils élisent un chef, <strong>le pont racine (root bridge)</strong>, et chacun garde le meilleur chemin vers lui. <strong>C'est le protocole Spanning Tree (STP).</strong> Sa version rapide, <strong>RSTP</strong>, réagit en 1 à 2 secondes au lieu de 30 à 50.</p>
+<p><strong>Problème : le lien entre switchs est trop petit, et STP bloque le deuxième câble.</strong> <strong>Alors tu regroupes plusieurs câbles en un seul lien logique</strong> : 4 câbles de 1 Gbit/s font un lien de 4 Gbit/s, et STP ne bloque plus rien. <strong>C'est l'agrégation de liens (EtherChannel), négociée par le protocole LACP.</strong></p>
+<p><strong>Dernier problème : n'importe qui peut brancher son PC sur une prise libre.</strong> <strong>Alors tu limites chaque port à une ou deux adresses MAC connues</strong>, et tu coupes le port si un inconnu arrive. <strong>C'est la port-security.</strong> Et tu désactives les ports inutilisés.</p>
+<p>Bravo, tu viens de construire un réseau local d'entreprise.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais ce qu'un switch doit faire : VLAN, trunk, Spanning Tree, port-security. Mais un switch neuf ne fait rien de tout cela tout seul. Comment le lui dire ?</p></aside>
+<h3>À retenir : les commandes du switch (Cisco IOS)</h3>
+<p>Le switch a trois « étages » de commandes. L'invite te dit où tu es :</p>
+<div class="table-wrap"><table><tr><th><p>Invite</p></th><th><p>Mode</p></th><th><p>Pour y entrer</p></th></tr><tr><td><p><code>Switch&gt;</code></p></td><td><p>Utilisateur : lecture limitée</p></td><td><p>Tu arrives ici</p></td></tr><tr><td><p><code>Switch#</code></p></td><td><p>Privilégié : tout voir, sauvegarder</p></td><td><p><code>enable</code></p></td></tr><tr><td><p><code>Switch(config)#</code></p></td><td><p>Configuration globale</p></td><td><p><code>configure terminal</code> (ou <code>conf t</code>)</p></td></tr><tr><td><p><code>Switch(config-if)#</code></p></td><td><p>Configuration d'un port</p></td><td><p><code>interface fa0/1</code></p></td></tr></table></div>
+<pre class="cli"><code>enable
+configure terminal
+hostname SW-ETAGE1
+! Créer les VLAN
+vlan 10
+ name COMPTA
+vlan 20
+ name INVITES
+exit
+! Mettre les ports 1 à 10 dans le VLAN 10 (ports d'accès)
+interface range fa0/1 - 10
+ switchport mode access
+ switchport access vlan 10
+exit
+! Port 11 à 20 dans le VLAN 20
+interface range fa0/11 - 20
+ switchport mode access
+ switchport access vlan 20
+exit
+! Le port vers l'autre switch devient un trunk
+interface gi0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20
+exit
+! Sécuriser le port 5 : 1 seule MAC, apprise automatiquement
+interface fa0/5
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+exit
+! Couper les ports inutilisés
+interface range fa0/21 - 24
+ shutdown
+exit
+! Spanning Tree rapide
+spanning-tree mode rapid-pvst
+end
+! Sauvegarder (sinon tout est perdu au redémarrage)
+copy running-config startup-config</code></pre>
+<p>Les commandes pour vérifier, à taper en mode <code>#</code> :</p>
+<ul><li><p><code>show vlan brief</code> : les VLAN et leurs ports.</p></li><li><p><code>show interfaces trunk</code> : les trunks et les VLAN autorisés.</p></li><li><p><code>show mac address-table</code> : la table des adresses MAC.</p></li><li><p><code>show spanning-tree</code> : qui est le pont racine, quels ports sont bloqués.</p></li><li><p><code>show port-security interface fa0/5</code> : l'état de la sécurité du port.</p></li><li><p><code>show running-config</code> : toute la configuration active.</p></li></ul>
+<aside class="encadre repere"><p>Astuces de la ligne de commande : la touche <strong>Tab</strong> complète un mot, <strong>?</strong> affiche les choix possibles, et <strong>no</strong> devant une commande l'annule (<code>no shutdown</code> rallume un port).</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les commandes. Sais-tu trouver, devant un cas concret, ce qui cloche dans un switch ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Un switch de 24 ports a 3 VLAN. Combien de domaines de diffusion ?</p></li><li><p>Le PC A (VLAN 10) ne peut pas joindre le PC B (VLAN 10) branché sur l'autre switch. <code>show interfaces trunk</code> montre « Vlans allowed: 20 ». Quelle est la panne et la correction ?</p></li><li><p>Pourquoi deux câbles entre deux switchs ne doublent-ils pas le débit sans configuration ?</p></li></ol>
+<p><em>Réponses : 1. Trois, un par VLAN. 2. Le VLAN 10 n'est pas autorisé sur le trunk : </em><em><code>switchport trunk allowed vlan 10,20</code></em><em> sur l'interface trunk des deux switchs. 3. Spanning Tree bloque le deuxième câble pour éviter une boucle ; il faut un EtherChannel.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le réseau local marche. Mais l'adresse MAC ne dit pas où se trouve une machine : dès qu'un message doit sortir du bâtiment, il faut une adresse qui indique le réseau. Comment est faite cette adresse ?</p></aside>

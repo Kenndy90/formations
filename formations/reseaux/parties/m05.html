@@ -1,0 +1,66 @@
+<p><strong>Un routeur relie des réseaux différents et choisit, paquet par paquet, la route vers la destination.</strong> Le routage est le cœur du métier d'ingénieur réseau.</p>
+<p>Pense au carrefour de l'Indenié à Abidjan. Un panneau dit : « Cocody, à gauche. Plateau, tout droit. » Le chauffeur ne connaît pas tout le trajet : il suit le panneau, puis le suivant.</p>
+<p><strong>Problème : le switch ne relie que les machines d'un même réseau.</strong> <strong>Alors tu poses un équipement avec une patte dans chaque réseau</strong>, une interface et une adresse IP par réseau. Il reçoit un paquet, lit l'IP de destination, et le renvoie par la bonne patte. <strong>C'est le routeur.</strong> Son panneau indicateur, <strong>c'est la table de routage</strong> : une liste de lignes « pour aller vers ce réseau, passe par ce voisin (le prochain saut) ou sors par cette interface ». Les réseaux branchés directement sur ses pattes y entrent tout seuls : <strong>ce sont les routes connectées.</strong></p>
+<p><strong>Problème : le routeur ne connaît pas les réseaux qui sont derrière un autre routeur.</strong> <strong>Alors tu écris la route à la main.</strong> <strong>C'est une route statique.</strong> Pour tout ce qui va vers Internet, une seule ligne suffit : « tout le reste, par là », notée <code>0.0.0.0/0</code>. <strong>C'est la route par défaut.</strong></p>
+<p><strong>Problème : avec 50 routeurs, écrire toutes les routes à la main est intenable, et si un lien tombe, personne ne change de route.</strong> <strong>Alors les routeurs se parlent et s'échangent ce qu'ils connaissent.</strong> Ils recalculent seuls les routes quand un lien tombe. <strong>C'est un protocole de routage dynamique.</strong></p>
+<div class="table-wrap"><table><tr><th><p>Protocole</p></th><th><p>Principe</p></th><th><p>Où on le trouve</p></th></tr><tr><td><p><strong>OSPF</strong></p></td><td><p>Chaque routeur a la carte complète des liens et calcule le plus court chemin. Le « coût » d'un lien baisse quand son débit monte (coût = 100 Mbit/s ÷ débit du lien, par défaut). On découpe les grands réseaux en zones, toutes reliées à la zone 0 (le backbone).</p></td><td><p>Le standard dans les entreprises et chez les opérateurs</p></td></tr><tr><td><p><strong>IS-IS</strong></p></td><td><p>Même principe qu'OSPF</p></td><td><p>Cœur de réseau des grands opérateurs</p></td></tr><tr><td><p><strong>EIGRP</strong></p></td><td><p>Propriété de Cisco, simple à configurer</p></td><td><p>Réseaux 100 % Cisco</p></td></tr><tr><td><p><strong>RIP</strong></p></td><td><p>Compte seulement le nombre de routeurs traversés, maximum 15</p></td><td><p>Ancien, à connaître pour l'histoire</p></td></tr><tr><td><p><strong>BGP</strong></p></td><td><p>Échange des routes entre organisations, avec des règles commerciales</p></td><td><p>Entre opérateurs, c'est le protocole d'Internet</p></td></tr></table></div>
+<p><strong>Problème : le routeur connaît plusieurs routes vers la même destination. Laquelle prendre ?</strong> Il applique trois règles, dans cet ordre :</p>
+<ol><li><p><strong>La route la plus précise gagne</strong> (le masque le plus long). Pour aller vers 10.1.1.5, une route 10.1.1.0/24 bat une route 10.0.0.0/8. <strong>C'est la règle du plus long préfixe.</strong></p></li><li><p>À précision égale, <strong>la source la plus fiable gagne.</strong> Chaque source a une note, <strong>la distance administrative</strong>, et la plus basse gagne : connectée 0, statique 1, BGP externe 20, EIGRP 90, OSPF 110, RIP 120.</p></li><li><p>Entre deux routes du même protocole, <strong>la meilleure métrique gagne</strong> (le plus petit coût OSPF, par exemple).</p></li></ol>
+<figure class="anim" data-anim="prefixe"></figure>
+<p><strong>Problème : Orange, MTN et Moov ont chacun leur réseau, et chacun veut décider par où entre et sort son trafic.</strong> <strong>Alors chaque opérateur reçoit un numéro d'organisation, et annonce à ses voisins les blocs d'adresses qu'il sait joindre.</strong> Chaque réseau autonome est <strong>un AS (système autonome)</strong>, avec un numéro unique. Le protocole qui les relie <strong>est BGP.</strong> Entre deux AS, on parle d'<strong>eBGP</strong> ; à l'intérieur d'un même AS, d'<strong>iBGP</strong>. Les opérateurs ivoiriens échangent leur trafic local dans un point d'échange Internet (<strong>IXP</strong>) au lieu de le faire passer par l'Europe.</p>
+<p><strong>Problème : les VLAN du module 3 ne se parlent pas.</strong> <strong>Alors tu les fais passer par un routeur</strong>, de deux façons :</p>
+<ul><li><p><strong>Le routeur sur un bâton (router-on-a-stick)</strong> : un seul câble trunk entre le switch et le routeur, et une sous-interface virtuelle par VLAN.</p></li><li><p><strong>Le switch de niveau 3</strong> : un switch qui sait aussi router. Chaque VLAN reçoit une interface virtuelle, <strong>la SVI</strong> (<code>interface vlan 10</code>). C'est la solution des entreprises.</p></li></ul>
+<p><strong>Problème : tes 200 PC ont des adresses privées, et Internet les refuse.</strong> <strong>Alors ton routeur de sortie remplace l'adresse privée par la sienne, l'adresse publique, et note la correspondance pour la réponse.</strong> <strong>C'est le NAT.</strong> Quand des centaines de PC partagent une seule adresse publique en jouant sur les numéros de port, <strong>c'est le PAT</strong> (ou NAT overload). C'est ce que fait ta box à la maison.</p>
+<figure class="anim" data-anim="nat"></figure>
+<p><strong>Problème : si le routeur passerelle tombe, tout le monde est coupé.</strong> <strong>Alors tu mets deux routeurs qui partagent une adresse de passerelle virtuelle.</strong> Si le chef tombe, l'autre reprend l'adresse en une seconde. <strong>C'est HSRP</strong> (Cisco) <strong>ou VRRP</strong> (standard).</p>
+<p><strong>Dernier problème : une erreur de routage fait tourner un paquet en rond.</strong> <strong>Alors chaque paquet porte un compteur, diminué de 1 à chaque routeur. À zéro, il est détruit. C'est le TTL</strong> (Time To Live). C'est aussi grâce à lui que <code>traceroute</code> découvre chaque routeur du chemin.</p>
+<p>Bravo, tu viens de construire un réseau de réseaux.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais ce qu'un routeur doit faire : routes, OSPF, sous-interfaces, NAT. Il reste à l'écrire dans le routeur et à vérifier qu'il l'a compris. Avec quelles commandes ?</p></aside>
+<h3>À retenir : les commandes du routeur</h3>
+<pre class="cli"><code>enable
+configure terminal
+hostname R1
+! Donner une adresse à chaque patte, puis l'allumer
+interface gi0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface gi0/1
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+exit
+! Route statique : pour 192.168.2.0/24, passer par 10.0.0.2
+ip route 192.168.2.0 255.255.255.0 10.0.0.2
+! Route par défaut vers le fournisseur d'accès
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+! OSPF : annoncer ses réseaux dans la zone 0
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.1.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ passive-interface gi0/0
+exit</code></pre>
+<aside class="encadre repere"><p>Dans OSPF, les réseaux s'écrivent avec un <strong>masque inversé (wildcard)</strong> : 255 − chaque octet du masque. /24 = <code>0.0.0.255</code>, /30 = <code>0.0.0.3</code>. <code>passive-interface</code> empêche d'envoyer des messages OSPF vers les PC.</p></aside>
+<p><strong>Router-on-a-stick</strong> (le port du switch vers le routeur est en trunk) :</p>
+<pre class="cli"><code>interface gi0/0
+ no shutdown
+interface gi0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+interface gi0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0</code></pre>
+<p><strong>PAT</strong> (les PC en 192.168.1.0/24 sortent avec l'adresse de gi0/1) :</p>
+<pre class="cli"><code>interface gi0/0
+ ip nat inside
+interface gi0/1
+ ip nat outside
+exit
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface gi0/1 overload</code></pre>
+<p><strong>Pour vérifier :</strong></p>
+<ul><li><p><code>show ip interface brief</code> : chaque interface, son adresse, et si elle est <strong>up/up</strong> (les deux doivent être up).</p></li><li><p><code>show ip route</code> : la table de routage. Les lettres au début : <strong>C</strong> connectée, <strong>L</strong> l'adresse locale, <strong>S</strong> statique, <strong>O</strong> OSPF, <strong>D</strong> EIGRP, <strong>B</strong> BGP, <strong>S*</strong> route par défaut.</p></li><li><p><code>show ip ospf neighbor</code> : les voisins OSPF. Il faut l'état <strong>FULL</strong>.</p></li><li><p><code>show ip nat translations</code> : les traductions NAT en cours.</p></li></ul>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les commandes. Sais-tu lire une table de routage et prédire par où part un paquet ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>La table contient 10.0.0.0/8 via R2, 10.20.0.0/16 via R3 et 0.0.0.0/0 via R4. Par où part un paquet pour 10.20.5.9 ? Et pour 8.8.8.8 ?</p></li><li><p>Une route statique et une route OSPF existent vers le même /24. Laquelle est utilisée ?</p></li><li><p>Deux voisins OSPF restent bloqués sans état FULL. Cite deux causes fréquentes.</p></li></ol>
+<p><em>Réponses : 1. Vers R3 (le /16 est le plus précis) ; 8.8.8.8 part vers R4 (route par défaut). 2. La statique (distance 1 contre 110). 3. Zones différentes, masques ou réseaux différents sur le lien, minuteurs (hello/dead) différents, MTU différente, ou interface déclarée passive.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le paquet arrive maintenant à la bonne machine. Mais il peut se perdre, arriver dans le désordre, et la machine fait tourner dix programmes à la fois. Qui garantit la livraison au bon programme ?</p></aside>

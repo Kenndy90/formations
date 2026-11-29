@@ -1,0 +1,40 @@
+<p><strong>La sécurité réseau consiste à laisser passer seulement ce qui est autorisé, à chiffrer ce qui traverse des réseaux qu'on ne contrôle pas, et à verrouiller les équipements eux-mêmes.</strong></p>
+<p>Une résidence fermée a un gardien à la barrière, avec une liste : qui entre, qui n'entre pas.</p>
+<p><strong>Problème : n'importe quel PC peut joindre n'importe quel serveur.</strong> <strong>Alors tu donnes au routeur une liste de règles, lues de haut en bas : la première qui correspond décide.</strong> Tout ce qui n'est pas autorisé à la fin est refusé par une règle invisible (<strong>le deny implicite</strong>). <strong>C'est une ACL</strong> (liste de contrôle d'accès).</p>
+<ul><li><p><strong>L'ACL standard</strong> (numéros 1 à 99) ne regarde que l'adresse source. On la place <strong>près de la destination</strong>.</p></li><li><p><strong>L'ACL étendue</strong> (100 à 199, ou nommée) regarde la source, la destination, le protocole et le port. On la place <strong>près de la source</strong>.</p></li></ul>
+<p><strong>Problème : si tu autorises les PC à aller sur le web, il faut aussi laisser revenir les réponses, et une ACL ne sait pas distinguer une réponse d'une attaque.</strong> <strong>Alors le gardien note chaque sortie, et ne laisse entrer que les réponses aux conversations ouvertes de l'intérieur.</strong> <strong>C'est le pare-feu à états (stateful).</strong> Les pare-feux modernes (Fortinet, Palo Alto, Cisco Firepower…) reconnaissent aussi les applications et bloquent les attaques connues : <strong>ce sont les pare-feux nouvelle génération (NGFW).</strong></p>
+<p><strong>Problème : ton site web doit être visible depuis Internet, mais s'il est piraté, le pirate ne doit pas atteindre la comptabilité.</strong> <strong>Alors tu places les serveurs publics dans une zone à part, entre Internet et le réseau interne, avec des règles strictes des deux côtés.</strong> <strong>C'est la DMZ</strong> (zone démilitarisée).</p>
+<p><strong>Problème : l'agence de San-Pédro doit joindre le siège à Abidjan, mais la seule route passe par Internet, où tout peut être lu.</strong> <strong>Alors tu construis un tunnel chiffré entre les deux routeurs : ce qui entre d'un côté ressort en clair de l'autre, illisible entre les deux.</strong> <strong>C'est un VPN</strong>, le plus souvent en <strong>IPsec</strong>. Entre deux sites, c'est un <strong>VPN site à site</strong> ; pour un employé en télétravail, c'est un <strong>VPN d'accès distant</strong> (souvent en SSL/TLS).</p>
+<p><strong>Problème : un intrus branché sur le réseau joue au faux serveur DHCP ou au faux routeur, et capte tout le trafic.</strong> <strong>Alors le switch apprend quels ports ont le droit de répondre en serveur DHCP, et vérifie les réponses ARP.</strong> <strong>C'est le DHCP snooping et la DAI</strong> (inspection ARP dynamique). Pour aller plus loin, chaque appareil doit s'identifier avant que son port s'ouvre : <strong>c'est le 802.1X</strong>, avec un serveur d'authentification (<strong>RADIUS</strong>).</p>
+<p><strong>Dernier problème : l'équipement lui-même est une porte d'entrée</strong> (mot de passe par défaut, Telnet, logiciel jamais mis à jour). <strong>Alors tu le durcis</strong> : mots de passe chiffrés, SSH seulement, comptes nominatifs, mises à jour, services inutiles coupés, et accès d'administration limité à un réseau de gestion. <strong>C'est le durcissement (hardening)</strong>, et la gestion centralisée des comptes s'appelle <strong>AAA</strong> (avec RADIUS ou TACACS+).</p>
+<p>Bravo, tu viens de construire un réseau sécurisé.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais quoi bloquer et quoi verrouiller. Il reste à l'écrire dans le routeur, sans te tromper de sens et sans t'enfermer dehors. Avec quelles commandes ?</p></aside>
+<h3>À retenir : les commandes</h3>
+<p>ACL étendue nommée : le réseau invités (192.168.20.0/24) a le droit d'aller sur le web, mais pas vers les serveurs internes (10.0.0.0/24).</p>
+<pre class="cli"><code>ip access-list extended INVITES-IN
+ deny ip 192.168.20.0 0.0.0.255 10.0.0.0 0.0.0.255
+ permit tcp 192.168.20.0 0.0.0.255 any eq 80
+ permit tcp 192.168.20.0 0.0.0.255 any eq 443
+ permit udp 192.168.20.0 0.0.0.255 any eq 53
+ deny ip any any log
+exit
+interface gi0/0.20
+ ip access-group INVITES-IN in</code></pre>
+<figure class="anim" data-anim="acl"></figure>
+<p>Durcissement de base :</p>
+<pre class="cli"><code>enable secret UnMotDePasseLongEtSolide
+service password-encryption
+security passwords min-length 10
+login block-for 120 attempts 3 within 60
+no ip http server
+banner motd # Acces reserve au personnel autorise #
+line vty 0 4
+ transport input ssh
+ exec-timeout 10 0</code></pre>
+<p>Pour vérifier : <code>show access-lists</code> (avec le nombre de paquets qui ont touché chaque règle) et <code>show ip interface gi0/0.20</code> (quelle ACL est appliquée et dans quel sens).</p>
+<aside class="encadre repere"><p>Piège n°1 en production : une ACL appliquée à l'envers (<code>in</code> au lieu de <code>out</code>), ou oubli de la règle DNS (port 53). Applique toujours une ACL en ayant un second accès à l'équipement, pour ne pas t'enfermer dehors.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les commandes. Sais-tu prévoir l'effet d'une règle avant de l'appliquer ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Une ACL contient <code>permit ip any any</code> en première ligne, puis <code>deny</code> vers les serveurs. Que se passe-t-il ?</p></li><li><p>Où placer une ACL standard qui interdit le réseau invités vers un serveur ?</p></li><li><p>Quelle différence entre un VPN IPsec site à site et un VPN MPLS d'opérateur ?</p></li></ol>
+<p><em>Réponses : 1. Tout passe : la première règle correspond à tout et la lecture s'arrête. 2. Près de la destination (le serveur), sinon elle bloquerait les invités partout. 3. IPsec chiffre le trafic à travers Internet ; le VPN MPLS isole le trafic dans le réseau privé de l'opérateur, sans le chiffrer par défaut.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais chaque pièce, de l'octet au pare-feu. Mais tu ne les as jamais assemblées toi-même, et un employeur te demandera de monter un réseau qui marche. Comment construire le réseau complet d'une entreprise ?</p></aside>

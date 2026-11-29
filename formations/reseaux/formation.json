@@ -1,0 +1,126 @@
+{
+ "titre": "Réseaux et transmission de données",
+ "description": "De deux téléphones reliés par une ficelle jusqu'au réseau complet d'une entreprise : douze modules pour savoir construire, configurer et dépanner un réseau, au niveau d'un ingénieur qu'on peut embaucher.",
+ "scripts": [
+  "animations.js"
+ ],
+ "parties": [
+  {
+   "id": "intro",
+   "num": "0",
+   "court": "Préparation",
+   "titre": "Avant de commencer",
+   "sommaire": "Avant de commencer",
+   "fichier": "parties/intro.html",
+   "animations": 0
+  },
+  {
+   "id": "m01",
+   "num": "1",
+   "court": "Module 1",
+   "titre": "Module 1 — Si tu relies deux téléphones par un fil, t'as Internet. Enfin… presque.",
+   "sommaire": "Le tour d'Internet",
+   "fichier": "parties/m01.html",
+   "animations": 3
+  },
+  {
+   "id": "m02",
+   "num": "2",
+   "court": "Module 2",
+   "titre": "Module 2 — Si tu fais clignoter une lampe torche, t'as une fibre optique. Enfin… presque.",
+   "sommaire": "La transmission",
+   "fichier": "parties/m02.html",
+   "animations": 3
+  },
+  {
+   "id": "m03",
+   "num": "3",
+   "court": "Module 3",
+   "titre": "Module 3 — Si tu branches tous les PC sur une multiprise, t'as un réseau local. Enfin… presque.",
+   "sommaire": "Le réseau local",
+   "fichier": "parties/m03.html",
+   "animations": 1
+  },
+  {
+   "id": "m04",
+   "num": "4",
+   "court": "Module 4",
+   "titre": "Module 4 — Si tu donnes un numéro de téléphone à chaque PC, t'as une adresse IP. Enfin… presque.",
+   "sommaire": "L'adressage IP",
+   "fichier": "parties/m04.html",
+   "animations": 2
+  },
+  {
+   "id": "m05",
+   "num": "5",
+   "court": "Module 5",
+   "titre": "Module 5 — Si tu mets un panneau indicateur à chaque carrefour, t'as un routeur. Enfin… presque.",
+   "sommaire": "Le routage",
+   "fichier": "parties/m05.html",
+   "animations": 2
+  },
+  {
+   "id": "m06",
+   "num": "6",
+   "court": "Module 6",
+   "titre": "Module 6 — Si tu envoies une lettre recommandée, t'as TCP. Enfin… presque.",
+   "sommaire": "TCP et UDP",
+   "fichier": "parties/m06.html",
+   "animations": 1
+  },
+  {
+   "id": "m07",
+   "num": "7",
+   "court": "Module 7",
+   "titre": "Module 7 — Si tu ouvres un guichet d'accueil, t'as les services réseau. Enfin… presque.",
+   "sommaire": "Les services réseau",
+   "fichier": "parties/m07.html",
+   "animations": 2
+  },
+  {
+   "id": "m08",
+   "num": "8",
+   "court": "Module 8",
+   "titre": "Module 8 — Si tu poses des tuyaux d'eau dans toute la ville, t'as un réseau d'opérateur. Enfin… presque.",
+   "sommaire": "Le réseau d'opérateur",
+   "fichier": "parties/m08.html",
+   "animations": 0
+  },
+  {
+   "id": "m09",
+   "num": "9",
+   "court": "Module 9",
+   "titre": "Module 9 — Si tu mets un gardien à l'entrée de la résidence, t'as un pare-feu. Enfin… presque.",
+   "sommaire": "La sécurité",
+   "fichier": "parties/m09.html",
+   "animations": 1
+  },
+  {
+   "id": "m10",
+   "num": "10",
+   "court": "Module 10",
+   "titre": "Module 10 — Travaux pratiques : construis le réseau d'une entreprise, pièce par pièce",
+   "sommaire": "Travaux pratiques",
+   "fichier": "parties/m10.html",
+   "animations": 0
+  },
+  {
+   "id": "m11",
+   "num": "11",
+   "court": "Module 11",
+   "titre": "Module 11 — Si tu cherches la panne au hasard, t'es un amateur. Enfin… presque ingénieur.",
+   "sommaire": "Le dépannage",
+   "fichier": "parties/m11.html",
+   "animations": 1
+  },
+  {
+   "id": "m12",
+   "num": "12",
+   "court": "Module 12",
+   "titre": "Module 12 — Le métier, le mémo et le glossaire",
+   "sommaire": "Métier, mémo, glossaire",
+   "fichier": "parties/m12.html",
+   "animations": 0
+  }
+ ]
+}

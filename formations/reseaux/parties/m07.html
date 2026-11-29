@@ -1,0 +1,43 @@
+<p><strong>Les services réseau donnent une adresse aux machines, traduisent les noms, mettent les horloges à l'heure et surveillent le réseau.</strong> Sans eux, un réseau qui marche reste inutilisable.</p>
+<p>Un nouvel employé arrive. Au guichet, on lui donne un badge, un plan des bureaux et le numéro du standard.</p>
+<p><strong>Problème : un PC qui arrive n'a pas d'adresse.</strong> <strong>Alors il crie à tout le réseau qu'il cherche un serveur d'adresses</strong>, et un serveur lui en prête une pour un certain temps. <strong>C'est le DHCP</strong>, et le prêt s'appelle <strong>un bail.</strong> L'échange se fait en quatre messages, à retenir avec le mot <strong>DORA</strong> :</p>
+<ol><li><p><strong>D</strong>iscover : le PC crie « Y a-t-il un serveur DHCP ? »</p></li><li><p><strong>O</strong>ffer : le serveur propose une adresse.</p></li><li><p><strong>R</strong>equest : le PC dit « Je la prends. »</p></li><li><p><strong>A</strong>cknowledge : le serveur confirme.</p></li></ol>
+<p>Avec l'adresse, le serveur donne aussi <strong>le masque, la passerelle et le serveur DNS.</strong></p>
+<p><strong>Problème : le cri du PC (un broadcast) ne traverse pas les routeurs, et le serveur DHCP est dans un autre réseau.</strong> <strong>Alors le routeur relaie la demande vers le serveur.</strong> <strong>C'est le relais DHCP</strong>, configuré avec <code>ip helper-address</code> sur l'interface du routeur côté PC.</p>
+<figure class="anim" data-anim="dhcp"></figure>
+<p><strong>Problème : les humains retiennent des noms, les machines ont besoin d'adresses.</strong> <strong>Alors tu crées un annuaire mondial, découpé en étages.</strong> Pour <code>www.orange.ci</code>, ton PC demande à son serveur DNS, qui interroge si besoin les serveurs <strong>racine</strong> (<code>.</code>), puis ceux de <strong><code>.ci</code></strong>, puis ceux d'<strong><code>orange.ci</code></strong>, qui donnent la réponse. Chaque réponse est gardée en mémoire pendant une durée fixée, <strong>le TTL</strong>, pour aller plus vite la fois suivante. <strong>C'est le DNS.</strong> Ses fiches s'appellent des <strong>enregistrements</strong> :</p>
+<figure class="anim" data-anim="dns"></figure>
+<div class="table-wrap"><table><tr><th><p>Type</p></th><th><p>Ce qu'il dit</p></th><th><p>Exemple</p></th></tr><tr><td><p>A</p></td><td><p>Nom → adresse IPv4</p></td><td><p><code>www.exemple.ci → 196.200.1.10</code></p></td></tr><tr><td><p>AAAA</p></td><td><p>Nom → adresse IPv6</p></td><td><p><code>www.exemple.ci → 2001:db8::10</code></p></td></tr><tr><td><p>CNAME</p></td><td><p>Nom → autre nom (alias)</p></td><td><p><code>web.exemple.ci → www.exemple.ci</code></p></td></tr><tr><td><p>MX</p></td><td><p>Le serveur qui reçoit les e-mails du domaine</p></td><td><p><code>exemple.ci → mail.exemple.ci</code></p></td></tr><tr><td><p>NS</p></td><td><p>Les serveurs DNS responsables du domaine</p></td><td><p><code>exemple.ci → ns1.exemple.ci</code></p></td></tr><tr><td><p>PTR</p></td><td><p>Adresse → nom (recherche inverse)</p></td><td><p><code>196.200.1.10 → www.exemple.ci</code></p></td></tr></table></div>
+<p><strong>Problème : le web circule en clair, et n'importe qui sur le chemin peut lire ton mot de passe.</strong> <strong>Alors le navigateur et le serveur se mettent d'accord sur une clé secrète, après que le serveur a prouvé son identité avec un certificat.</strong> <strong>C'est TLS</strong>, et HTTP protégé par TLS <strong>devient HTTPS</strong> (port 443, le cadenas du navigateur). Les codes de réponse du web : <strong>200</strong> tout va bien, <strong>301</strong> page déplacée, <strong>403</strong> accès refusé, <strong>404</strong> page introuvable, <strong>500</strong> erreur du serveur.</p>
+<p><strong>Problème : chaque équipement a sa propre heure, et les journaux ne concordent plus.</strong> <strong>Alors tous se mettent à l'heure sur un serveur de référence. C'est NTP.</strong> Les certificats TLS ne marchent pas sans une heure juste.</p>
+<p><strong>Problème : gérer les équipements à distance sans que le mot de passe circule en clair.</strong> <strong>Alors tu utilises une connexion chiffrée en ligne de commande. C'est SSH</strong> (port 22). Telnet fait la même chose sans chiffrement : interdit en production.</p>
+<p><strong>Dernier problème : 300 équipements, et tu dois savoir lequel tombe avant que les clients appellent.</strong> <strong>Alors chaque équipement envoie ses événements à un serveur central et répond aux questions d'un logiciel de surveillance sur son état</strong> : lien coupé, processeur chargé, débit. Les événements passent par <strong>Syslog</strong>, les questions par <strong>SNMP</strong>. <strong>C'est la supervision.</strong> Des logiciels comme Zabbix, PRTG ou LibreNMS affichent tout sur un tableau de bord.</p>
+<p>Bravo, tu viens de construire les services d'un réseau.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais quels services il faut. Il reste à les installer sur les équipements. Comment configurer le DHCP, son relais et SSH ?</p></aside>
+<h3>À retenir : les commandes</h3>
+<p>Serveur DHCP sur un routeur Cisco :</p>
+<pre class="cli"><code>ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp pool VLAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+ lease 7</code></pre>
+<p>Relais DHCP (serveur en 10.0.0.5), sur l'interface côté PC :</p>
+<pre class="cli"><code>interface gi0/0.20
+ ip helper-address 10.0.0.5</code></pre>
+<p>Activer SSH sur un équipement :</p>
+<pre class="cli"><code>hostname R1
+ip domain-name formation.local
+crypto key generate rsa modulus 2048
+username admin secret MotDePasseSolide
+line vty 0 4
+ transport input ssh
+ login local</code></pre>
+<p>Sur ton PC :</p>
+<ul><li><p><code>ipconfig /all</code> : ton adresse, ton masque, ta passerelle, ton DNS et ton serveur DHCP.</p></li><li><p><code>ipconfig /release</code> puis <code>ipconfig /renew</code> : rendre puis redemander une adresse DHCP.</p></li><li><p><code>nslookup orange.ci</code> : interroger le DNS.</p></li><li><p><code>ipconfig /flushdns</code> : vider la mémoire DNS du PC.</p></li></ul>
+<p>Pour vérifier sur le routeur : <code>show ip dhcp binding</code> (les adresses prêtées) et <code>show ip dhcp pool</code>.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les commandes. Sais-tu reconnaître, au symptôme, quel service est en panne ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Les PC du VLAN 20 obtiennent tous 169.254.x.x, ceux du VLAN 10 fonctionnent. Le serveur DHCP est dans un autre réseau. Que manque-t-il probablement ?</p></li><li><p><code>ping 8.8.8.8</code> marche, mais <code>ping google.com</code> échoue. Où est la panne ?</p></li></ol>
+<p><em>Réponses : 1. Le relais (</em><em><code>ip helper-address</code></em><em>) sur l'interface du VLAN 20, ou un pool pour ce réseau. 2. Dans le DNS : le réseau marche, mais le nom n'est pas traduit. Vérifie le serveur DNS donné au PC (</em><em><code>ipconfig /all</code></em><em>).</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> À l'intérieur de l'entreprise, tout fonctionne. Mais entre la PME et le reste du monde, il y a des villes, des clients qui bougent et un océan. Qui construit ce réseau-là, et comment ?</p></aside>

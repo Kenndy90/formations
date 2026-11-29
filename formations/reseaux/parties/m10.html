@@ -1,0 +1,164 @@
+<p><strong>Tu vas construire dans Packet Tracer le réseau complet d'une PME : un siège à Abidjan avec deux services, une agence à Bouaké, et une sortie vers Internet.</strong> Chaque labo ajoute une pièce au précédent. Garde le même fichier et sauvegarde-le après chaque labo (File → Save As, <code>pme-labo1.pkt</code>, <code>pme-labo2.pkt</code>…).</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> On ne pose pas un câble sans savoir où il va. Que faut-il décider avant de commencer ?</p></aside>
+<h3>Le plan du réseau final</h3>
+<pre class="cli"><code> [PC-ADM1] [PC-ADM2]     VLAN 10
+ [PC-VTE1] [PC-VTE2]     VLAN 20
+        |    |
+     [ SW-SIEGE ]
+          | Gi0/1 (trunk)
+          | Gi0/0
+     [ R-SIEGE ] Gi0/2 --- Gi0/0 [ R-FAI ]
+          | Gi0/1                  | Gi0/1
+          | Gi0/0           [ SRV-INTERNET ]
+     [ R-AGENCE ]              8.8.8.8
+          | Gi0/1
+     [ SW-AGENCE ]
+        |    |
+  [PC-AG1] [PC-AG2]</code></pre>
+<div class="table-wrap"><table><tr><th><p>Lien ou réseau</p></th><th><p>Adresses</p></th><th><p>Passerelle</p></th></tr><tr><td><p>VLAN 10 Administration (siège)</p></td><td><p>192.168.10.0/24</p></td><td><p>192.168.10.1 (R-SIEGE Gi0/0.10)</p></td></tr><tr><td><p>VLAN 20 Ventes (siège)</p></td><td><p>192.168.20.0/24</p></td><td><p>192.168.20.1 (R-SIEGE Gi0/0.20)</p></td></tr><tr><td><p>LAN Agence</p></td><td><p>192.168.30.0/24</p></td><td><p>192.168.30.1 (R-AGENCE Gi0/1)</p></td></tr><tr><td><p>Lien siège ↔ agence</p></td><td><p>10.0.0.0/30 : R-SIEGE .1, R-AGENCE .2</p></td><td><p>—</p></td></tr><tr><td><p>Lien siège ↔ fournisseur d'accès</p></td><td><p>203.0.113.0/30 : R-FAI .1, R-SIEGE .2</p></td><td><p>—</p></td></tr><tr><td><p>« Internet »</p></td><td><p>8.8.8.0/24 : R-FAI Gi0/1 = 8.8.8.1, serveur = 8.8.8.8</p></td><td><p>8.8.8.1</p></td></tr></table></div>
+<p>Équipements : routeurs <strong>2911</strong>, switchs <strong>2960</strong>, un <strong>Server-PT</strong>, six <strong>PC-PT</strong>. Câbles : <strong>Copper Straight-Through</strong> entre PC, switch et routeur ; <strong>Copper Cross-Over</strong> entre deux routeurs.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le plan est prêt. Mais monter tout d'un coup rendrait toute panne introuvable. Quelle est la plus petite chose qui puisse marcher ?</p></aside>
+<h3>Labo 1 — Deux PC qui se parlent</h3>
+<ol><li><p>Pose SW-SIEGE et deux PC. Relie PC-ADM1 au port Fa0/1, PC-ADM2 au port Fa0/2.</p></li><li><p>Sur PC-ADM1 : Desktop → IP Configuration → Static → IP <code>192.168.10.11</code>, masque <code>255.255.255.0</code>. Sur PC-ADM2 : <code>192.168.10.12</code>.</p></li><li><p>Attends que les points passent au vert. Sur PC-ADM1 : Desktop → Command Prompt → <code>ping 192.168.10.12</code>.</p></li><li><p><strong>Réussi si</strong> tu as 4 réponses « Reply from ». Le premier ping peut échouer : c'est le temps de la résolution ARP.</p></li><li><p>Passe en mode <strong>Simulation</strong>, relance le ping, et ouvre les enveloppes : tu verras l'ARP (broadcast) puis l'ICMP.</p></li></ol>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Les deux PC se parlent. Mais si tu ajoutes les PC des ventes sur le même switch, ils joignent directement l'administration : rien ne sépare les services. Comment les séparer ?</p></aside>
+<h3>Labo 2 — Séparer les services avec des VLAN</h3>
+<ol><li><p>Ajoute PC-VTE1 sur Fa0/6 (<code>192.168.20.11</code>) et PC-VTE2 sur Fa0/7 (<code>192.168.20.12</code>), masque <code>255.255.255.0</code>.</p></li><li><p>Dans le CLI de SW-SIEGE :</p></li></ol>
+<pre class="cli"><code>enable
+conf t
+hostname SW-SIEGE
+vlan 10
+ name ADMINISTRATION
+vlan 20
+ name VENTES
+interface range fa0/1 - 5
+ switchport mode access
+ switchport access vlan 10
+interface range fa0/6 - 10
+ switchport mode access
+ switchport access vlan 20
+end
+write memory</code></pre>
+<ol><li><p>Vérifie avec <code>show vlan brief</code>.</p></li><li><p><strong>Réussi si</strong> PC-ADM1 joint PC-ADM2 et PC-VTE1 joint PC-VTE2. Change temporairement PC-VTE1 en <code>192.168.10.13</code> : il ne joint plus PC-ADM1, même dans le bon réseau IP, car il est dans un autre VLAN. Remets ensuite son adresse.</p></li></ol>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Les services sont séparés, mais trop bien : ils ne peuvent plus du tout se parler, et chaque PC a été configuré à la main. Comment les faire communiquer et distribuer les adresses automatiquement ?</p></aside>
+<h3>Labo 3 — Faire communiquer les VLAN et distribuer les adresses</h3>
+<ol><li><p>Pose R-SIEGE. Relie Gi0/1 de SW-SIEGE à Gi0/0 de R-SIEGE.</p></li><li><p>Sur SW-SIEGE :</p></li></ol>
+<pre class="cli"><code>conf t
+interface gi0/1
+ switchport mode trunk
+end
+write memory</code></pre>
+<ol><li><p>Sur R-SIEGE :</p></li></ol>
+<pre class="cli"><code>enable
+conf t
+hostname R-SIEGE
+interface gi0/0
+ no shutdown
+interface gi0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+interface gi0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp pool ADM
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+ip dhcp pool VTE
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 8.8.8.8
+end
+write memory</code></pre>
+<ol><li><p>Sur chaque PC du siège : IP Configuration → <strong>DHCP</strong>. Chacun reçoit une adresse à partir de <code>.11</code>.</p></li><li><p><strong>Réussi si</strong> PC-ADM1 fait <code>ping</code> vers l'adresse reçue par PC-VTE1. Vérifie sur le routeur : <code>show ip dhcp binding</code>.</p></li></ol>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le siège fonctionne. Mais l'agence de Bouaké n'est reliée à rien. Comment la raccorder, et faire que chaque routeur apprenne les réseaux de l'autre ?</p></aside>
+<h3>Labo 4 — Relier l'agence avec OSPF</h3>
+<ol><li><p>Pose R-AGENCE, SW-AGENCE, PC-AG1 et PC-AG2. Câble croisé entre R-SIEGE Gi0/1 et R-AGENCE Gi0/0 ; câble droit entre R-AGENCE Gi0/1 et SW-AGENCE, puis les PC sur le switch.</p></li><li><p>Sur R-SIEGE :</p></li></ol>
+<pre class="cli"><code>conf t
+interface gi0/1
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+end
+write memory</code></pre>
+<ol><li><p>Sur R-AGENCE :</p></li></ol>
+<pre class="cli"><code>enable
+conf t
+hostname R-AGENCE
+interface gi0/0
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+interface gi0/1
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+exit
+ip dhcp excluded-address 192.168.30.1 192.168.30.10
+ip dhcp pool AGENCE
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 8.8.8.8
+router ospf 1
+ router-id 2.2.2.2
+ network 10.0.0.0 0.0.0.3 area 0
+ network 192.168.30.0 0.0.0.255 area 0
+ passive-interface gi0/1
+end
+write memory</code></pre>
+<ol><li><p>Mets PC-AG1 et PC-AG2 en DHCP.</p></li><li><p><strong>Réussi si</strong> <code>show ip ospf neighbor</code> affiche l'autre routeur en <strong>FULL</strong>, si <code>show ip route</code> montre des lignes <strong>O</strong>, et si PC-AG1 joint PC-ADM1.</p></li></ol>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le siège et l'agence se parlent. Mais personne ne sort sur Internet : aucune route vers l'extérieur, et les adresses privées y seraient refusées. Comment ouvrir la sortie ?</p></aside>
+<h3>Labo 5 — Sortir sur Internet avec le NAT</h3>
+<ol><li><p>Pose R-FAI et un Server-PT nommé SRV-INTERNET. Câble croisé R-SIEGE Gi0/2 ↔ R-FAI Gi0/0 ; câble droit R-FAI Gi0/1 ↔ serveur.</p></li><li><p>Serveur : Desktop → IP Configuration : <code>8.8.8.8</code>, masque <code>255.255.255.0</code>, passerelle <code>8.8.8.1</code>, DNS <code>8.8.8.8</code>. Onglet <strong>Services</strong> → <strong>DNS</strong> : allume-le, ajoute le nom <code>www.formation.ci</code>, type A, adresse <code>8.8.8.8</code>, clique <strong>Add</strong>. Services → <strong>HTTP</strong> : laisse-le allumé.</p></li><li><p>Sur R-FAI :</p></li></ol>
+<pre class="cli"><code>enable
+conf t
+hostname R-FAI
+interface gi0/0
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+interface gi0/1
+ ip address 8.8.8.1 255.255.255.0
+ no shutdown
+end
+write memory</code></pre>
+<ol><li><p>Sur R-SIEGE :</p></li></ol>
+<pre class="cli"><code>conf t
+interface gi0/2
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+interface gi0/0.10
+ ip nat inside
+interface gi0/0.20
+ ip nat inside
+interface gi0/1
+ ip nat inside
+exit
+access-list 1 permit 192.168.0.0 0.0.255.255
+ip nat inside source list 1 interface gi0/2 overload
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+router ospf 1
+ default-information originate
+end
+write memory</code></pre>
+<ol><li><p><strong>Réussi si</strong> depuis PC-AG1, <code>ping 8.8.8.8</code> répond, et si Desktop → <strong>Web Browser</strong> → <code>www.formation.ci</code> affiche la page du serveur. Sur R-SIEGE, <code>show ip nat translations</code> montre les adresses privées traduites en <code>203.0.113.2</code>.</p></li></ol>
+<aside class="encadre repere"><p>Remarque : R-FAI ne connaît aucune route vers 192.168.x.x, et pourtant tout marche. C'est la preuve que le NAT fonctionne : Internet ne voit que 203.0.113.2.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tout marche, et c'est justement le problème : les ventes joignent l'administration, et pour configurer le routeur tu dois encore t'asseoir devant lui. Comment sécuriser et administrer à distance ?</p></aside>
+<h3>Labo 6 — Sécuriser</h3>
+<ol><li><p>Interdis au VLAN Ventes de joindre le VLAN Administration, en gardant Internet. Sur R-SIEGE :</p></li></ol>
+<pre class="cli"><code>conf t
+ip access-list extended VENTES-IN
+ deny ip 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255
+ permit ip 192.168.20.0 0.0.0.255 any
+interface gi0/0.20
+ ip access-group VENTES-IN in
+end</code></pre>
+<ol><li><p>Active SSH sur R-SIEGE (commandes du module 7), puis connecte-toi depuis PC-ADM1 : Desktop → Command Prompt → <code>ssh -l admin 192.168.10.1</code>.</p></li><li><p><strong>Réussi si</strong> PC-VTE1 ne joint plus PC-ADM1, mais ouvre toujours <code>www.formation.ci</code>, et si la connexion SSH réussit.</p></li></ol>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as réussi les six labos, mais en recopiant des commandes écrites pour toi. Un employeur ne te les donnera pas. Sais-tu le faire seul ?</p></aside>
+<h3>Le projet final, sans aide</h3>
+<p>Recommence tout dans un fichier vide, sans relire les commandes, avec ces changements : un 3e VLAN « Direction » de 20 postes, une deuxième agence à San-Pédro, et tout l'adressage interne tiré de <code>172.16.0.0/16</code> avec des masques VLSM adaptés. Tu as terminé quand toutes les machines joignent <code>www.formation.ci</code>, que les Ventes ne joignent pas la Direction, et que tu peux expliquer chaque ligne de ta configuration.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Dans le simulateur, tout finit par marcher. Dans la vraie vie, un lundi matin, on t'appelle : « Internet ne marche pas. » Avec des dizaines d'équipements, par où commencer pour trouver la panne vite ?</p></aside>
