@@ -1,0 +1,126 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> avant de toucher un câble, savoir à quoi sert un réseau. Quelqu'un qui sait ce qu'il fera avec un outil ne se perd pas.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> répondre à cinq questions simples : <strong>quoi</strong> (ce qu'est un réseau), <strong>qui</strong> (qui s'en sert et qui le fait marcher), <strong>où</strong> (où on en trouve), <strong>quand</strong> (comment il est né) et <strong>pourquoi</strong> (à quoi il sert). Et tu auras une première image de la façon dont il fonctionne.</p>
+<p><strong>Le chapitre en résumé :</strong></p>
+<ol>
+<li>Les humains ont toujours voulu partager une information sans avoir à se déplacer.</li>
+<li>Quand les informations sont devenues des fichiers dans des ordinateurs, il a fallu relier les ordinateurs entre eux.</li>
+<li>Un réseau, c'est trois choses : des machines, un chemin entre elles, et des règles communes pour se comprendre.</li>
+<li>Le reste du cours raconte comment on a amélioré ce réseau, problème après problème.</li>
+</ol>
+</aside>
+
+<p>Ce cours ne suppose <strong>aucune connaissance</strong>. Tu n'as besoin de rien chercher ailleurs : chaque mot technique est expliqué au moment où il apparaît. Tu peux lire une partie par jour. À la fin de chaque partie, une question te montre ce qui reste à régler : c'est elle qui ouvre la partie suivante.</p>
+
+<h2><span class="sp">0.1</span>Le problème de départ : partager une information sans se déplacer</h2>
+<p>Imagine une entreprise en 1960. Le comptable a besoin des chiffres de vente. Ils sont dans le bureau d'à côté, sur des feuilles. Il se lève, va les chercher, les recopie. Facile.</p>
+<p>Maintenant, imagine que les chiffres sont dans une autre ville. Il faut les envoyer par la poste : trois jours d'attente. Ou les dicter au téléphone : long, et on se trompe en recopiant.</p>
+<p>Dans les années 1960, les informations commencent à vivre dans des <strong>ordinateurs</strong>. Ces machines sont énormes et très chères. Une université en a un, une autre ville en a un autre. Un chercheur de Paris veut utiliser un calcul qui se trouve sur l'ordinateur de Lyon. Que fait-il ? Il copie ses données sur une bande magnétique, la met dans un colis, et attend.</p>
+<p>Le problème humain est donc simple : <strong>on veut qu'une information qui est ici soit disponible là-bas, tout de suite, sans erreur, sans que personne ne se déplace.</strong></p>
+<p>La solution qui va naître : relier les ordinateurs par un fil, pour qu'ils s'échangent eux-mêmes les informations.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> d'accord, on relie des machines. Mais concrètement, qu'est-ce qu'on appelle « un réseau » ?</p></aside>
+
+<h2><span class="sp">0.2</span>Quoi : qu'est-ce qu'un réseau ?</h2>
+<p>Pense à deux personnes qui veulent se parler par téléphone. Il faut trois choses :</p>
+<ol>
+<li><strong>Deux appareils</strong> : un téléphone de chaque côté.</li>
+<li><strong>Un chemin</strong> : la ligne qui relie les deux téléphones.</li>
+<li><strong>Des règles communes</strong> : parler la même langue, dire « allô », attendre que l'autre ait fini avant de répondre.</li>
+</ol>
+<p>Un réseau informatique, c'est exactement pareil :</p>
+<ol>
+<li><strong>Des machines</strong> : ordinateurs, téléphones, imprimantes, caméras, serveurs. On les appelle les <strong>équipements</strong> ou les <strong>hôtes</strong>.</li>
+<li><strong>Un chemin</strong> : un câble, une fibre de verre, ou des ondes radio dans l'air (le Wi-Fi). On l'appelle le <strong>support</strong> de transmission.</li>
+<li><strong>Des règles communes</strong> : comment écrire un message, comment dire à qui il est destiné, quoi faire s'il se perd. Une règle de ce genre s'appelle un <strong>protocole</strong>.</li>
+</ol>
+<aside class="encadre repere"><p><strong>Définition à retenir :</strong> un réseau informatique est un ensemble de machines reliées par un support, qui s'échangent des informations en suivant des protocoles communs.</p></aside>
+<p>Le mot « protocole » te fait peut-être peur. Il veut juste dire « règle de politesse ». Quand tu écris une lettre, tu mets l'adresse du destinataire au milieu de l'enveloppe et la tienne au dos : c'est un protocole. Tout le monde le respecte, alors le facteur s'y retrouve.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> qui utilise ces réseaux, et qui s'occupe de les faire marcher ?</p></aside>
+
+<h2><span class="sp">0.3</span>Qui : qui s'en sert, qui le construit, qui le répare ?</h2>
+<p><strong>Qui s'en sert ?</strong> Tout le monde, tous les jours. Toi, quand tu envoies un message WhatsApp. La caissière, quand elle passe ta carte bancaire. Le médecin, quand il ouvre ton dossier. L'entreprise, quand ses salariés partagent un fichier ou impriment sur la même imprimante.</p>
+<p><strong>Qui le construit et le fait marcher ?</strong> Plusieurs métiers :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Métier</p></th><th><p>Ce qu'il fait au quotidien</p></th></tr>
+<tr><td><p>Technicien support (helpdesk)</p></td><td><p>Aide les salariés : « je n'ai plus Internet », « mon imprimante ne marche plus ». C'est souvent le premier poste.</p></td></tr>
+<tr><td><p>Technicien réseau</p></td><td><p>Branche les câbles, installe les équipements, connecte les nouveaux postes.</p></td></tr>
+<tr><td><p>Administrateur réseau</p></td><td><p>Configure et surveille le réseau de l'entreprise, règle les pannes difficiles.</p></td></tr>
+<tr><td><p>Ingénieur réseau</p></td><td><p>Conçoit le réseau : combien d'équipements, quelles adresses, comment le protéger.</p></td></tr>
+<tr><td><p>Opérateur (Orange, SFR, Free…)</p></td><td><p>Fait passer les câbles dans les rues et relie les maisons et les entreprises à Internet.</p></td></tr>
+</table></div>
+<p>Ce cours vise les trois premiers métiers. Les deux derniers chapitres te montrent comment travailler concrètement dans ces postes.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> où trouve-t-on des réseaux ? Le réseau de ta maison est-il le même que celui d'une entreprise ou qu'Internet ?</p></aside>
+
+<h2><span class="sp">0.4</span>Où : de ta maison au monde entier</h2>
+<p>Les réseaux existent à toutes les tailles. On les range selon la distance qu'ils couvrent :</p>
+<ul>
+<li><strong>Dans une maison</strong> : ta box Internet relie ton téléphone, ton ordinateur, ta télévision. Quelques machines, quelques mètres.</li>
+<li><strong>Dans une entreprise</strong> : des dizaines ou des centaines de machines dans un bâtiment. On appelle ce réseau d'un même lieu un <strong>réseau local</strong>, en anglais <strong>LAN</strong> (Local Area Network).</li>
+<li><strong>Entre plusieurs sites</strong> : une banque relie ses agences de toute la France. C'est un <strong>réseau étendu</strong>, en anglais <strong>WAN</strong> (Wide Area Network).</li>
+<li><strong>Le monde entier</strong> : quand tous les réseaux du monde sont reliés entre eux, on obtient <strong>Internet</strong>. Le nom veut dire « entre les réseaux » : Internet est un réseau de réseaux.</li>
+</ul>
+<p>Retiens cette idée : ta maison est un petit réseau local. Ta box est la porte qui relie ce petit réseau à tous les autres, c'est-à-dire à Internet.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> tout cela n'est pas apparu d'un coup. Comment est-on passé de deux ordinateurs reliés à Internet ?</p></aside>
+
+<h2><span class="sp">0.5</span>Quand : la petite histoire en six dates</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Date</p></th><th><p>Ce qui se passe</p></th><th><p>Le problème réglé</p></th></tr>
+<tr><td><p>1837</p></td><td><p>Le télégraphe envoie des messages par un fil électrique, avec des impulsions courtes et longues (le code Morse).</p></td><td><p>Envoyer un texte loin, très vite. L'idée de coder une information en signaux est née.</p></td></tr>
+<tr><td><p>1969</p></td><td><p>ARPANET relie 4 universités américaines.</p></td><td><p>Partager les ordinateurs très chers entre chercheurs, sans colis.</p></td></tr>
+<tr><td><p>1973</p></td><td><p>Ethernet relie tous les ordinateurs d'un même bâtiment par un câble.</p></td><td><p>Relier beaucoup de machines proches, pas cher.</p></td></tr>
+<tr><td><p>1983</p></td><td><p>TCP/IP devient la règle commune d'ARPANET.</p></td><td><p>Faire parler entre eux des réseaux différents : Internet est né.</p></td></tr>
+<tr><td><p>1991</p></td><td><p>Le Web : des pages reliées par des liens, qu'on lit avec un navigateur.</p></td><td><p>Rendre Internet facile pour tout le monde.</p></td></tr>
+<tr><td><p>1997-1999</p></td><td><p>Le Wi-Fi.</p></td><td><p>Se connecter sans câble.</p></td></tr>
+</table></div>
+<p>Remarque la logique : à chaque date, <strong>un nouveau problème</strong> a été réglé par <strong>une nouvelle invention</strong>. C'est exactement le chemin que suit ce cours.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> aujourd'hui, à quoi tout cela nous sert-il concrètement ?</p></aside>
+
+<h2><span class="sp">0.6</span>Pourquoi : à quoi sert un réseau ?</h2>
+<p>Un réseau sert à <strong>partager</strong>. Voici les cinq grandes choses qu'on partage :</p>
+<ol>
+<li><strong>Des informations</strong> : un fichier, un message, une photo, un dossier client.</li>
+<li><strong>Des appareils</strong> : une seule imprimante pour 30 personnes, au lieu de 30 imprimantes.</li>
+<li><strong>Des programmes</strong> : une messagerie, un logiciel de comptabilité installé une seule fois sur un serveur et utilisé par tous.</li>
+<li><strong>Un accès à Internet</strong> : une seule box ou une seule ligne pour toute l'entreprise.</li>
+<li><strong>Des conversations</strong> : appels, visioconférences, discussions en direct.</li>
+</ol>
+<p>Pour une entreprise, le réseau est vital. S'il tombe, plus personne ne peut travailler : pas de mails, pas de caisse, pas de fichiers. C'est pour cela qu'on paie des gens (bientôt toi) pour qu'il marche et pour le réparer vite.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> on sait ce qu'est un réseau et à quoi il sert. Mais comment un message fait-il, concrètement, pour aller d'une machine à une autre ?</p></aside>
+
+<h2><span class="sp">0.7</span>Comment, en une image : le voyage d'un message</h2>
+<p>Voici le film complet, en version très simple. Awa, à Abidjan, envoie « Salut » à Moussa, à Paris. Ne cherche pas à tout retenir : chaque étape aura son chapitre.</p>
+<figure class="anim" data-anim="film-voyage"></figure>
+<p>Voilà ce qui se passe, dans l'ordre :</p>
+<ol>
+<li>Le texte « Salut » est transformé en une suite de 0 et de 1 (chapitre 1).</li>
+<li>Ces 0 et ces 1 deviennent un signal électrique, lumineux ou radio qui voyage sur le support (chapitre 1).</li>
+<li>Dans la maison, une boîte appelée switch envoie le message au bon appareil (chapitre 2).</li>
+<li>Pour sortir de la maison, la box (un routeur) l'envoie de réseau en réseau jusqu'à Paris (chapitre 3).</li>
+<li>Arrivé sur le téléphone de Moussa, le message est remis à la bonne application, WhatsApp et pas le navigateur, et on vérifie qu'il n'en manque aucun morceau (chapitre 4).</li>
+<li>Des services aident à tout cela : donner une adresse à chaque machine, traduire les noms en adresses (chapitre 5).</li>
+<li>Et pendant tout le trajet, on empêche les curieux de lire le message (chapitre 6).</li>
+</ol>
+<p><strong>La carte du cours</strong> suit l'histoire du réseau. Chaque chapitre règle un grand problème laissé par le précédent :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Chapitre</p></th><th><p>Le grand problème</p></th></tr>
+<tr><td><p>1</p></td><td><p>Faire voyager une information entre deux machines</p></td></tr>
+<tr><td><p>2</p></td><td><p>Passer de deux machines à plusieurs, dans une même pièce</p></td></tr>
+<tr><td><p>3</p></td><td><p>Relier des réseaux entre eux, jusqu'au monde entier</p></td></tr>
+<tr><td><p>4</p></td><td><p>Livrer au bon programme, sans rien perdre</p></td></tr>
+<tr><td><p>5</p></td><td><p>Rendre le réseau facile à utiliser</p></td></tr>
+<tr><td><p>6</p></td><td><p>Protéger le réseau des intrus</p></td></tr>
+<tr><td><p>7</p></td><td><p>Organiser le réseau d'une entreprise</p></td></tr>
+<tr><td><p>8</p></td><td><p>Tes outils pour parler aux machines</p></td></tr>
+<tr><td><p>9</p></td><td><p>En entreprise : les tâches courantes et comment procéder</p></td></tr>
+<tr><td><p>10</p></td><td><p>En entreprise : trouver et réparer une panne</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Cite les trois choses qu'il faut pour faire un réseau.</p></li>
+<li><p>Ta box Internet, ton téléphone et ta télévision forment-ils un LAN, un WAN, ou Internet ?</p></li>
+<li><p>Que veut dire « protocole », en mots simples ?</p></li>
+<li><p>Donne deux choses qu'une entreprise partage grâce à son réseau.</p></li>
+</ol>
+<p><em>Réponses : 1. Des machines, un support (le chemin), des protocoles (les règles communes). 2. Un LAN, un réseau local : ils sont dans le même lieu. La box les relie ensuite à Internet. 3. Une règle commune que toutes les machines respectent pour se comprendre, comme les règles d'une lettre (adresse au milieu, expéditeur au dos). 4. Par exemple : des fichiers, une imprimante, l'accès à Internet, un logiciel installé sur un serveur.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 1 :</strong> tout commence avec deux machines. Ton ordinateur ne comprend ni les lettres, ni les images. Alors comment un simple « Salut » peut-il passer d'une machine à l'autre ?</p></aside>

@@ -1,0 +1,118 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> le réseau a été conçu entre chercheurs qui se faisaient confiance. Aujourd'hui, des intrus veulent lire, modifier ou bloquer nos messages, et entrer dans nos réseaux.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> quelles sont les grandes menaces et quelle protection répond à chacune : chiffrement, authentification, pare-feu, séparation en zones, VPN et Wi-Fi sécurisé.</p>
+<p><strong>Pour protéger un réseau :</strong></p>
+<ol>
+<li>on rend les messages <strong>illisibles</strong> pour les curieux (chiffrement) ;</li>
+<li>on vérifie <strong>qui</strong> parle (authentification, certificats) ;</li>
+<li>on <strong>filtre</strong> ce qui entre et sort (pare-feu) ;</li>
+<li>on <strong>sépare</strong> les groupes de machines (VLAN, zones) ;</li>
+<li>on crée des <strong>tunnels</strong> sûrs pour travailler de loin (VPN) ;</li>
+<li>on ferme l'accès au <strong>Wi-Fi</strong> aux inconnus (WPA2, WPA3).</li>
+</ol>
+</aside>
+
+<h2><span class="sp">6.1</span>Qui veut nous nuire, et comment</h2>
+<p>Rappelle-toi : un message traverse ta box, l'opérateur, une dizaine de routeurs, parfois un Wi-Fi public. À chacun de ces endroits, quelqu'un de mal intentionné pourrait agir. Les quatre grandes attaques :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Attaque</p></th><th><p>En mots simples</p></th><th><p>Ce qu'on perd</p></th></tr>
+<tr><td><p>Écoute</p></td><td><p>Quelqu'un lit les messages au passage (Wi-Fi public, câble espionné).</p></td><td><p>La <strong>confidentialité</strong></p></td></tr>
+<tr><td><p>Usurpation</p></td><td><p>Quelqu'un se fait passer pour un autre : faux site de banque, faux courriel du directeur (on appelle ça l'<strong>hameçonnage</strong>, ou phishing).</p></td><td><p>L'<strong>authenticité</strong></p></td></tr>
+<tr><td><p>Modification</p></td><td><p>Quelqu'un change le message en route : un RIB modifié dans une facture.</p></td><td><p>L'<strong>intégrité</strong></p></td></tr>
+<tr><td><p>Blocage</p></td><td><p>Quelqu'un inonde un serveur de millions de demandes pour le faire tomber (on parle de <strong>déni de service</strong>, DDoS).</p></td><td><p>La <strong>disponibilité</strong></p></td></tr>
+</table></div>
+<p>Il faut ajouter l'<strong>intrusion</strong> : quelqu'un entre dans le réseau de l'entreprise (mot de passe volé, programme malveillant reçu par courriel, port ouvert oublié) et s'y promène. Le pire cas aujourd'hui est le <strong>rançongiciel</strong> : un programme qui chiffre tous les fichiers de l'entreprise et réclame de l'argent.</p>
+<aside class="encadre repere"><p><strong>Les quatre choses qu'on protège</strong>, à retenir car on te les demandera en entretien : <strong>disponibilité, intégrité, confidentialité</strong> (le trio « DIC ») et <strong>authenticité</strong>.</p></aside>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> on ne peut pas surveiller chaque câble et chaque routeur d'Internet. Si quelqu'un lit le message en route, comment faire pour qu'il ne comprenne rien ?</p></aside>
+
+<h2><span class="sp">6.2</span>Rendre le message illisible : le chiffrement</h2>
+<p>Quand tu étais enfant, tu as peut-être écrit des messages secrets en décalant les lettres : A devient D, B devient E… Celui qui connaît le secret (« décaler de 3 ») peut relire ; les autres voient du charabia. Le secret s'appelle la <strong>clé</strong>, et brouiller un message avec une clé s'appelle <strong>chiffrer</strong>.</p>
+<p>Les ordinateurs font la même chose avec des calculs sur les bits, et des clés si longues qu'il faudrait des milliards d'années pour les deviner. Il en existe deux sortes :</p>
+<ul>
+<li><strong>La clé partagée</strong> (chiffrement symétrique) : la même clé ferme et ouvre. Très rapide. Problème : comment donner la clé à l'autre sans que l'intrus la voie passer ?</li>
+<li><strong>La paire de clés</strong> (chiffrement asymétrique) : chacun a un <strong>cadenas</strong> qu'il distribue à tout le monde (la <strong>clé publique</strong>), et la seule <strong>clé</strong> qui l'ouvre, qu'il garde pour lui (la <strong>clé privée</strong>). N'importe qui peut fermer un message avec ton cadenas ; seul toi peux l'ouvrir.</li>
+</ul>
+<p>HTTPS combine les deux : on utilise le cadenas du serveur pour s'échanger, en secret, une clé partagée toute neuve ; puis on discute vite avec cette clé partagée. Le protocole qui fait ce travail s'appelle <strong>TLS</strong>.</p>
+<figure class="anim" data-anim="film-chiffrement"></figure>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le message est chiffré. Mais si l'intrus a monté un faux site de ta banque et t'envoie <em>son</em> cadenas, tu chiffres tout… pour lui. Comment être sûr de parler au vrai serveur, et pas à un imposteur ?</p></aside>
+
+<h2><span class="sp">6.3</span>Prouver qui on est : mots de passe et certificats</h2>
+<p><strong>Le serveur prouve qui il est avec un certificat.</strong> Un certificat, c'est une carte d'identité numérique : « ce cadenas appartient bien à <code>www.mabanque.fr</code> », signée par un organisme de confiance, appelé <strong>autorité de certification</strong>. Ton navigateur connaît la liste de ces autorités. Si le certificat est faux, expiré, ou pour un autre nom, il affiche un gros avertissement. <strong>Ne clique jamais sur « continuer quand même » sans comprendre pourquoi.</strong></p>
+<p><strong>L'utilisateur prouve qui il est par l'authentification.</strong> Trois façons de prouver qu'on est soi :</p>
+<ol>
+<li>ce que tu <strong>sais</strong> : un mot de passe, un code ;</li>
+<li>ce que tu <strong>as</strong> : ton téléphone (code reçu ou application), une clé USB de sécurité, un badge ;</li>
+<li>ce que tu <strong>es</strong> : ton empreinte, ton visage.</li>
+</ol>
+<p>Un mot de passe seul se vole facilement (hameçonnage, fuite d'un site). On en demande donc deux sortes à la fois : c'est l'<strong>authentification à plusieurs facteurs</strong> (MFA, ou double authentification). C'est la mesure la plus efficace contre les intrusions : même avec ton mot de passe, l'intrus n'a pas ton téléphone.</p>
+<p>En entreprise, les comptes sont rangés dans un annuaire central, souvent <strong>Active Directory</strong> (Microsoft). Un seul compte par salarié, qui donne accès au PC, au Wi-Fi, aux fichiers, au VPN. Quand quelqu'un part, on désactive un seul compte et tout est fermé.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> les messages légitimes sont protégés. Mais l'intrus peut aussi frapper directement à la porte de nos machines, sur tous leurs ports. Comment ne laisser entrer que ce qui est prévu ?</p></aside>
+
+<h2><span class="sp">6.4</span>Filtrer l'entrée : le pare-feu</h2>
+<p>À l'entrée d'une résidence, un gardien a une liste : « le livreur de pizza, oui ; un inconnu, non ». Pour le réseau, ce gardien s'appelle le <strong>pare-feu</strong> (firewall). Il regarde chaque paquet et le compare à une liste de <strong>règles</strong>, de haut en bas. La première règle qui correspond décide : <strong>autoriser</strong> ou <strong>bloquer</strong>.</p>
+<p>Une règle regarde ce que tu connais déjà : adresse IP source, adresse IP destination, protocole (TCP ou UDP), port de destination. Exemple :</p>
+<div class="table-wrap"><table>
+<tr><th><p>N°</p></th><th><p>Source</p></th><th><p>Destination</p></th><th><p>Port</p></th><th><p>Action</p></th></tr>
+<tr><td><p>1</p></td><td><p>Internet</p></td><td><p>Serveur web 10.0.50.10</p></td><td><p>TCP 443</p></td><td><p>Autoriser</p></td></tr>
+<tr><td><p>2</p></td><td><p>Réseau interne</p></td><td><p>Internet</p></td><td><p>TCP 80, 443</p></td><td><p>Autoriser</p></td></tr>
+<tr><td><p>3</p></td><td><p>Tout</p></td><td><p>Tout</p></td><td><p>Tout</p></td><td><p>Bloquer</p></td></tr>
+</table></div>
+<p>La dernière règle est la plus importante : <strong>tout ce qui n'est pas explicitement autorisé est interdit</strong>. C'est le principe du <strong>moindre privilège</strong>. Les pare-feu modernes se souviennent aussi des conversations : si ton PC a demandé une page, la réponse est autorisée à revenir, sans règle en plus. On dit qu'ils sont <strong>à état</strong> (stateful).</p>
+<figure class="anim" data-anim="pare-feu"></figure>
+<p>Il y a un pare-feu entre l'entreprise et Internet, mais aussi un sur chaque PC (le pare-feu Windows). Et à côté, on installe un <strong>antivirus</strong> (ou un « EDR », sa version moderne qui surveille les comportements suspects) pour attraper les programmes malveillants qui arriveraient quand même.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> si un intrus réussit à infecter un seul PC, par exemple celui d'un visiteur sur le Wi-Fi, il est « dedans » et peut parler à toutes les autres machines, y compris les serveurs de la comptabilité. Comment limiter les dégâts ?</p></aside>
+
+<h2><span class="sp">6.5</span>Séparer les groupes : VLAN et zones</h2>
+<p>Dans un bateau, la coque est découpée en compartiments étanches : si l'un prend l'eau, les autres restent secs. On fait pareil avec le réseau.</p>
+<p><strong>Le VLAN</strong> (réseau local virtuel). On découpe un switch en plusieurs switchs « virtuels ». Les ports 1 à 10 sont dans le VLAN 10 (comptabilité), les ports 11 à 20 dans le VLAN 20 (invités). Deux machines de VLAN différents ne peuvent pas se parler directement, même branchées sur le même switch. Chaque VLAN a sa propre rue IP (ex. <code>10.0.10.0/24</code> et <code>10.0.20.0/24</code>). Pour passer de l'un à l'autre, il faut passer par un routeur ou un pare-feu, qui applique ses règles.</p>
+<p>Quand plusieurs VLAN doivent traverser le câble entre deux switchs, on colle sur chaque trame une petite étiquette avec le numéro du VLAN. Ce câble s'appelle un <strong>trunk</strong> (la norme s'appelle 802.1Q). Un port qui appartient à un seul VLAN, pour un PC, s'appelle un <strong>port d'accès</strong>.</p>
+<p><strong>Les zones.</strong> On range ensuite les VLAN par niveau de confiance :</p>
+<ul>
+<li><strong>le réseau interne</strong> (postes des salariés, serveurs) : le plus protégé ;</li>
+<li><strong>la DMZ</strong> (« zone démilitarisée ») : les serveurs qui doivent être joignables depuis Internet, comme le site web. Si l'un d'eux est piraté, l'intrus reste coincé dans la DMZ ;</li>
+<li><strong>le réseau invités</strong> : accès à Internet seulement, rien d'autre.</li>
+</ul>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> un commercial travaille depuis un hôtel. Il doit accéder aux fichiers de l'entreprise, mais il est sur un Wi-Fi public, à l'extérieur du pare-feu. Comment le faire entrer sans ouvrir la porte à tout le monde ?</p></aside>
+
+<h2><span class="sp">6.6</span>Travailler de loin en sécurité : le VPN</h2>
+<p>Imagine un tunnel privé, opaque, qui part de l'ordinateur du commercial, traverse Internet et ressort à l'intérieur de l'entreprise. Ce qui passe dans le tunnel est chiffré : personne sur le Wi-Fi de l'hôtel ne voit rien. Et au bout du tunnel, le PC se comporte comme s'il était branché au bureau. Ce tunnel s'appelle un <strong>VPN</strong> (Virtual Private Network, réseau privé virtuel).</p>
+<p>Deux usages :</p>
+<ul>
+<li><strong>VPN nomade</strong> : un salarié se connecte avec un logiciel (client VPN), son identifiant et sa double authentification ;</li>
+<li><strong>VPN entre sites</strong> : deux bureaux de la même entreprise sont reliés en permanence par un tunnel, entre leurs deux pare-feu.</li>
+</ul>
+<p>Les technologies courantes s'appellent <strong>IPsec</strong>, <strong>SSL VPN</strong> et <strong>WireGuard</strong>. Tu n'as pas besoin de les différencier pour démarrer : retiens qu'un VPN = tunnel chiffré + authentification.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le Wi-Fi de l'entreprise se capte jusque dans la rue et sur le parking. Qu'est-ce qui empêche un inconnu de s'y connecter, ou d'écouter les ondes ?</p></aside>
+
+<h2><span class="sp">6.7</span>Sécuriser le Wi-Fi</h2>
+<p>Les ondes traversent les murs : n'importe qui à proximité les reçoit. Il faut donc deux choses : n'accepter que les personnes autorisées, et chiffrer tout ce qui passe dans l'air.</p>
+<div class="table-wrap"><table>
+<tr><th><p>Protection</p></th><th><p>Verdict</p></th></tr>
+<tr><td><p>Réseau ouvert, sans mot de passe</p></td><td><p>Tout le monde peut entrer et écouter. À éviter.</p></td></tr>
+<tr><td><p>WEP</p></td><td><p>Ancien, cassé en quelques minutes. Interdit.</p></td></tr>
+<tr><td><p>WPA2-Personnel (une clé pour tous)</p></td><td><p>Correct à la maison, avec une longue phrase de passe.</p></td></tr>
+<tr><td><p>WPA2/WPA3-Entreprise</p></td><td><p>Chaque salarié se connecte avec <strong>son propre compte</strong> (vérifié par un serveur appelé RADIUS). Si quelqu'un part, on désactive son compte. La norme en entreprise.</p></td></tr>
+<tr><td><p>WPA3</p></td><td><p>La version la plus récente et la plus sûre, à choisir quand tous les appareils la gèrent.</p></td></tr>
+</table></div>
+<p>Et on n'oublie pas : un <strong>SSID invités</strong> séparé, dans son propre VLAN, qui ne donne accès qu'à Internet ; et on change toujours le mot de passe d'administration par défaut des box et des bornes.</p>
+
+<h2>Ce qu'il faut retenir du chapitre 6</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Menace</p></th><th><p>Réponse</p></th></tr>
+<tr><td><p>Écoute</p></td><td><p>Chiffrement (HTTPS/TLS, VPN, WPA2/3)</p></td></tr>
+<tr><td><p>Usurpation</p></td><td><p>Certificats, authentification à plusieurs facteurs</p></td></tr>
+<tr><td><p>Intrusion par un port</p></td><td><p>Pare-feu, « tout ce qui n'est pas autorisé est interdit »</p></td></tr>
+<tr><td><p>Propagation à l'intérieur</p></td><td><p>VLAN, zones, DMZ</p></td></tr>
+<tr><td><p>Travail à distance</p></td><td><p>VPN</p></td></tr>
+<tr><td><p>Intrus sur le Wi-Fi</p></td><td><p>WPA2/WPA3-Entreprise, SSID invités séparé</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Un courriel « du directeur » demande un virement urgent vers un nouveau RIB. Quelle attaque est-ce, et quelle propriété est visée ?</p></li>
+<li><p>Pourquoi met-on le serveur web dans une DMZ plutôt que dans le réseau interne ?</p></li>
+<li><p>Un pare-feu a deux règles : 1. Bloquer tout ; 2. Autoriser TCP 443 vers le serveur web. Le site est-il accessible ?</p></li>
+<li><p>Quelle est la mesure la plus efficace contre le vol de mots de passe ?</p></li>
+</ol>
+<p><em>Réponses : 1. Une usurpation (hameçonnage, ici appelé « fraude au président ») ; elle vise l'authenticité. On vérifie toujours par un autre moyen, par exemple en appelant. 2. Parce qu'il est exposé à Internet : s'il est piraté, l'intrus reste enfermé dans la DMZ et n'atteint pas les postes et serveurs internes. 3. Non : les règles sont lues de haut en bas, et la règle 1 bloque tout avant d'arriver à la règle 2. Il faut mettre l'autorisation avant le blocage. 4. L'authentification à plusieurs facteurs.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 7 :</strong> tu connais maintenant toutes les pièces : switchs, routeurs, adresses, services, protections. Mais on te demande de les assembler pour une vraie entreprise de 200 personnes sur deux étages. Par où commencer, et comment organiser tout ça pour que ce soit clair, solide et réparable ?</p></aside>

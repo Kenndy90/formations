@@ -1,0 +1,123 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> assembler toutes les pièces pour une vraie entreprise, de façon claire, solide et facile à réparer.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> lire et dessiner le schéma d'un réseau d'entreprise, découper des adresses en sous-réseaux, reconnaître ce qu'il y a dans une baie, et comprendre comment on prévoit et surveille les pannes.</p>
+<p><strong>Pour organiser le réseau d'une entreprise :</strong></p>
+<ol>
+<li>on <strong>dessine</strong> le réseau et on écrit le <strong>plan d'adressage</strong> (qui a quelle adresse) ;</li>
+<li>on <strong>découpe</strong> les adresses en sous-réseaux, un par VLAN ;</li>
+<li>on <strong>câble</strong> proprement dans une baie, avec des étiquettes ;</li>
+<li>on prévoit des <strong>chemins de secours</strong> sans créer de boucles ;</li>
+<li>on <strong>surveille</strong> pour savoir avant les utilisateurs que quelque chose ne va pas.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">7.1</span>Dessiner le réseau et faire le plan des adresses</h2>
+<p>Un réseau qu'on ne peut pas dessiner, on ne peut pas le réparer. La première chose que tu demanderas en arrivant dans une entreprise : « Où est le schéma réseau ? ».</p>
+<p>Voici le schéma type d'une PME de 200 personnes sur deux étages :</p>
+<pre class="cli"><code>                 Internet
+                    |
+            [ Box / lien fibre opérateur ]
+                    |
+              [ PARE-FEU ] ---- DMZ (serveur web)
+                    |
+           [ SWITCH CŒUR ] ---- salle serveurs (fichiers, AD, DHCP, DNS)
+             /            \
+  [ SWITCH ÉTAGE 1 ]   [ SWITCH ÉTAGE 2 ]
+   |   |   |   (Wi-Fi)   |   |   |   (Wi-Fi)
+  PC  PC  imprimante    PC  PC  téléphones</code></pre>
+<p>On appelle le switch du milieu le <strong>cœur</strong> (core) et ceux des étages les switchs d'<strong>accès</strong>, parce que c'est là qu'on accède au réseau. Le switch de cœur est souvent un <strong>switch de niveau 3</strong> : un switch qui sait aussi router entre les VLAN.</p>
+<p>Ensuite, on écrit le <strong>plan d'adressage</strong> : un tableau qui dit quel VLAN a quelle plage d'adresses, et quelles adresses fixes sont prises. Exemple :</p>
+<div class="table-wrap"><table>
+<tr><th><p>VLAN</p></th><th><p>Nom</p></th><th><p>Réseau</p></th><th><p>Passerelle</p></th><th><p>DHCP</p></th></tr>
+<tr><td><p>10</p></td><td><p>Postes</p></td><td><p>10.0.10.0/24</p></td><td><p>10.0.10.1</p></td><td><p>.50 à .250</p></td></tr>
+<tr><td><p>20</p></td><td><p>Téléphones</p></td><td><p>10.0.20.0/24</p></td><td><p>10.0.20.1</p></td><td><p>.50 à .250</p></td></tr>
+<tr><td><p>30</p></td><td><p>Imprimantes</p></td><td><p>10.0.30.0/24</p></td><td><p>10.0.30.1</p></td><td><p>Non, adresses fixes</p></td></tr>
+<tr><td><p>40</p></td><td><p>Serveurs</p></td><td><p>10.0.40.0/24</p></td><td><p>10.0.40.1</p></td><td><p>Non, adresses fixes</p></td></tr>
+<tr><td><p>90</p></td><td><p>Invités</p></td><td><p>10.0.90.0/24</p></td><td><p>10.0.90.1</p></td><td><p>.10 à .250</p></td></tr>
+<tr><td><p>99</p></td><td><p>Administration</p></td><td><p>10.0.99.0/24</p></td><td><p>10.0.99.1</p></td><td><p>Non</p></td></tr>
+</table></div>
+<p>Remarque les habitudes qui rendent la vie facile : le numéro du VLAN se retrouve dans l'adresse (VLAN 30 → <code>10.0.30.x</code>), la passerelle est toujours <code>.1</code>, et les premières adresses sont gardées pour les équipements fixes. Le VLAN 99 sert uniquement à administrer les switchs et les bornes : personne d'autre n'y a accès.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> chaque VLAN reçoit ici 254 adresses. Mais parfois tu n'as qu'une petite plage, ou un VLAN a besoin de 500 adresses et un autre de 10. Comment découper un bloc d'adresses en morceaux de la bonne taille ?</p></aside>
+
+<h2><span class="sp">7.2</span>Découper en sous-réseaux, pas à pas</h2>
+<p>Rappel du chapitre 3 : le masque dit combien de bits sont pour la « rue » ; <strong>les bits restants sont pour les machines</strong>. Une adresse fait 32 bits. Avec un <code>/24</code>, il reste 32 − 24 = <strong>8 bits</strong> pour les machines.</p>
+<p>Combien d'adresses avec 8 bits ? Chaque bit double le nombre de possibilités : 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 2<sup>8</sup> = <strong>256</strong>. On enlève l'adresse du réseau et celle du broadcast : <strong>254 machines</strong>.</p>
+<aside class="encadre repere"><p><strong>La méthode en 3 étapes :</strong></p>
+<ol>
+<li>Bits pour les machines = 32 − le nombre après le « / ».</li>
+<li>Taille du bloc = 2 puissance ce nombre (2, 4, 8, 16, 32, 64, 128, 256, 512…).</li>
+<li>Machines possibles = taille du bloc − 2.</li>
+</ol></aside>
+<div class="table-wrap"><table>
+<tr><th><p>Masque</p></th><th><p>Écrit en entier</p></th><th><p>Taille du bloc</p></th><th><p>Machines</p></th><th><p>Usage typique</p></th></tr>
+<tr><td><p>/30</p></td><td><p>255.255.255.252</p></td><td><p>4</p></td><td><p>2</p></td><td><p>Lien entre deux routeurs</p></td></tr>
+<tr><td><p>/28</p></td><td><p>255.255.255.240</p></td><td><p>16</p></td><td><p>14</p></td><td><p>Petite DMZ</p></td></tr>
+<tr><td><p>/27</p></td><td><p>255.255.255.224</p></td><td><p>32</p></td><td><p>30</p></td><td><p>Imprimantes</p></td></tr>
+<tr><td><p>/26</p></td><td><p>255.255.255.192</p></td><td><p>64</p></td><td><p>62</p></td><td><p>Petit service</p></td></tr>
+<tr><td><p>/25</p></td><td><p>255.255.255.128</p></td><td><p>128</p></td><td><p>126</p></td><td><p>Étage moyen</p></td></tr>
+<tr><td><p>/24</p></td><td><p>255.255.255.0</p></td><td><p>256</p></td><td><p>254</p></td><td><p>Le plus courant</p></td></tr>
+<tr><td><p>/23</p></td><td><p>255.255.254.0</p></td><td><p>512</p></td><td><p>510</p></td><td><p>Grand Wi-Fi</p></td></tr>
+</table></div>
+<p><strong>Exemple complet.</strong> On te donne <code>192.168.10.0/24</code> et on te demande 4 sous-réseaux égaux.</p>
+<ol>
+<li>4 morceaux dans 256 adresses → des blocs de 256 ÷ 4 = <strong>64</strong> adresses.</li>
+<li>64 = 2<sup>6</sup>, donc 6 bits pour les machines, donc un masque /(32 − 6) = <strong>/26</strong>.</li>
+<li>Les blocs commencent tous les 64 : <code>.0</code>, <code>.64</code>, <code>.128</code>, <code>.192</code>.</li>
+</ol>
+<div class="table-wrap"><table>
+<tr><th><p>Sous-réseau</p></th><th><p>Adresse réseau</p></th><th><p>Première machine</p></th><th><p>Dernière machine</p></th><th><p>Broadcast</p></th></tr>
+<tr><td><p>1</p></td><td><p>192.168.10.0/26</p></td><td><p>.1</p></td><td><p>.62</p></td><td><p>.63</p></td></tr>
+<tr><td><p>2</p></td><td><p>192.168.10.64/26</p></td><td><p>.65</p></td><td><p>.126</p></td><td><p>.127</p></td></tr>
+<tr><td><p>3</p></td><td><p>192.168.10.128/26</p></td><td><p>.129</p></td><td><p>.190</p></td><td><p>.191</p></td></tr>
+<tr><td><p>4</p></td><td><p>192.168.10.192/26</p></td><td><p>.193</p></td><td><p>.254</p></td><td><p>.255</p></td></tr>
+</table></div>
+<p>Entraîne-toi avec le calculateur : tape une adresse et un masque, il te montre le bloc.</p>
+<figure class="anim" data-anim="sous-reseaux"></figure>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le plan est sur le papier. Physiquement, où sont tous ces switchs et câbles, et comment s'y retrouver parmi des centaines de fils ?</p></aside>
+
+<h2><span class="sp">7.3</span>La baie, le brassage, les câbles</h2>
+<p>Dans chaque étage, il y a un petit local technique avec une grande armoire métallique : la <strong>baie</strong> (ou rack). Les équipements y sont empilés, et leur hauteur se compte en <strong>U</strong> (1 U = 4,45 cm ; un switch fait souvent 1 U).</p>
+<p>Le chemin d'un câble, du PC au switch :</p>
+<ol>
+<li>Le PC est branché à la <strong>prise murale</strong> RJ45 du bureau (avec un câble court, le <strong>cordon</strong>).</li>
+<li>Derrière le mur, un câble fixe court dans le plafond jusqu'au local technique. Il arrive sur un <strong>panneau de brassage</strong> : une rangée de prises numérotées dans la baie. La prise murale « 2-14 » arrive sur le port 14 du panneau 2.</li>
+<li>Un cordon court relie ce port du panneau au port du switch. Relier les deux, c'est faire du <strong>brassage</strong>.</li>
+</ol>
+<p>Pourquoi ce détour ? Parce que les câbles des murs ne bougent jamais. Pour changer un bureau de VLAN ou de switch, tu déplaces juste un cordon court dans la baie.</p>
+<aside class="encadre repere"><p><strong>Les bonnes habitudes du câblage :</strong> chaque prise et chaque cordon a une étiquette ; une couleur de cordon par usage (par exemple bleu = postes, jaune = téléphones, rouge = liens entre switchs) ; on tient à jour un tableau « prise murale → port du panneau → port du switch → VLAN ». Avec ça, une panne de câble se trouve en deux minutes.</p></aside>
+<p>On trouve aussi dans la baie un <strong>onduleur</strong> : une grosse batterie qui garde les équipements allumés pendant une coupure de courant. Et pour alimenter les téléphones et les bornes Wi-Fi par le câble réseau, sans prise électrique, les switchs fournissent du courant sur le câble : c'est le <strong>PoE</strong> (Power over Ethernet).</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> si le câble entre le switch de cœur et le switch de l'étage 1 est coupé, tout l'étage est isolé. On ajoute un deuxième câble de secours… et tout le réseau s'effondre en quelques secondes. Pourquoi ?</p></aside>
+
+<h2><span class="sp">7.4</span>Prévoir les pannes : plusieurs chemins sans boucle</h2>
+<p>Avec deux câbles entre deux switchs, un broadcast part par le câble 1, arrive à l'autre switch, qui le renvoie par le câble 2 (puisqu'un broadcast va partout), qui le renvoie par le câble 1… Le message tourne en rond à l'infini et se multiplie. En quelques secondes, les câbles sont saturés et plus rien ne passe. C'est une <strong>boucle</strong>, et l'avalanche s'appelle une <strong>tempête de broadcast</strong>.</p>
+<p>Solution : les switchs se parlent et se mettent d'accord pour <strong>désactiver un des chemins</strong>. Ils le réactivent automatiquement si l'autre tombe. Ce protocole s'appelle le <strong>Spanning Tree</strong> (STP), et sa version rapide, celle qu'on utilise, <strong>RSTP</strong>. Il est actif par défaut sur les switchs professionnels : <strong>ne le désactive jamais</strong>.</p>
+<p>Pour qu'un deuxième câble serve aussi à aller plus vite, on regroupe les câbles en un seul lien logique : deux câbles de 1 Gbit/s font un lien de 2 Gbit/s, et si l'un est coupé, l'autre continue. C'est l'<strong>agrégation de liens</strong> (LACP, ou EtherChannel chez Cisco).</p>
+<p>Les autres secours classiques : deux alimentations électriques par équipement, deux pare-feu dont l'un prend le relais de l'autre, deux liens Internet de deux opérateurs différents.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> même bien construit, un réseau tombe parfois en panne. Comment le savoir avant que 200 personnes appellent en même temps ?</p></aside>
+
+<h2><span class="sp">7.5</span>Surveiller que tout marche</h2>
+<p>On installe un logiciel de <strong>supervision</strong> (les plus connus : Zabbix, PRTG, Centreon). Toutes les minutes, il vérifie chaque équipement : répond-il au ping ? Le lien est-il saturé ? Le disque est-il plein ? La température est-elle normale ? Si quelque chose ne va pas, il envoie une <strong>alerte</strong> par courriel ou SMS. Pour interroger les équipements, il utilise un protocole appelé <strong>SNMP</strong>.</p>
+<p>Chaque équipement tient aussi un <strong>journal</strong> (log) : la liste datée de ce qui lui arrive (« port 14 débranché à 10 h 02 »). On regroupe tous les journaux sur un serveur central (protocole <strong>Syslog</strong>) pour pouvoir chercher ce qui s'est passé avant une panne. Pour que les heures des journaux soient comparables, toutes les machines se mettent à l'heure sur un serveur de temps (<strong>NTP</strong>).</p>
+<p>Enfin, on <strong>sauvegarde la configuration</strong> de chaque switch, routeur et pare-feu après chaque modification. Si un équipement meurt, on recharge sa configuration sur le remplaçant, et c'est réparé en un quart d'heure au lieu d'une journée.</p>
+
+<h2>Ce qu'il faut retenir du chapitre 7</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Mot</p></th><th><p>En une phrase</p></th></tr>
+<tr><td><p>Schéma réseau, plan d'adressage</p></td><td><p>Le dessin et le tableau qui disent ce qui est où, avec quelle adresse.</p></td></tr>
+<tr><td><p>Cœur, accès</p></td><td><p>Le switch central et les switchs des étages.</p></td></tr>
+<tr><td><p>Sous-réseau</p></td><td><p>Un morceau d'un bloc d'adresses ; taille = 2 puissance (32 − masque).</p></td></tr>
+<tr><td><p>Baie, panneau de brassage</p></td><td><p>L'armoire technique et la rangée de prises qui reçoit les câbles des murs.</p></td></tr>
+<tr><td><p>PoE, onduleur</p></td><td><p>Courant par le câble réseau ; batterie de secours.</p></td></tr>
+<tr><td><p>Boucle, Spanning Tree</p></td><td><p>Deux chemins créent une tempête ; STP en bloque un.</p></td></tr>
+<tr><td><p>Supervision, logs, SNMP, Syslog</p></td><td><p>Surveiller les équipements et garder la trace de ce qui se passe.</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Combien de machines dans un sous-réseau <code>/27</code> ?</p></li>
+<li><p>On te donne <code>10.1.1.0/24</code> et on veut 2 sous-réseaux égaux. Donne-les.</p></li>
+<li><p>Un utilisateur du bureau 2-14 doit passer dans le VLAN des invités. Que fais-tu physiquement, si les ports du switch sont classés par VLAN ?</p></li>
+<li><p>Pourquoi deux câbles entre deux switchs ne doublent-ils pas le débit si on ne configure rien ?</p></li>
+</ol>
+<p><em>Réponses : 1. 32 − 27 = 5 bits ; 2<sup>5</sup> = 32 adresses ; 32 − 2 = 30 machines. 2. Blocs de 128 : <code>10.1.1.0/25</code> (machines .1 à .126) et <code>10.1.1.128/25</code> (machines .129 à .254). 3. Dans la baie, tu déplaces le cordon du port 14 du panneau 2 vers un port du switch qui est dans le VLAN invités (ou tu changes le VLAN du port, chapitre 9), et tu mets à jour le tableau de brassage. 4. Le Spanning Tree bloque le deuxième câble pour éviter une boucle ; il faut configurer une agrégation de liens (LACP).</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 8 :</strong> tu sais comment un réseau est fait. Mais un switch ou un PC ne se règle pas avec un tournevis. Comment regarder ce qui se passe dans une machine, et comment donner des ordres à un équipement réseau ?</p></aside>

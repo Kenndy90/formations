@@ -1,15 +1,53 @@
 {
   "presentation": "Ici, chaque formation part d'un objet du quotidien. Chaque problème t'oblige à ajouter une pièce, chaque pièce reçoit son vrai nom, et des animations te laissent manipuler ce que le texte explique.",
   "methode": [
-    { "titre": "Un objet simple", "texte": "Deux téléphones et une ficelle, une lampe torche, un bureau de poste : on part de ce que tu connais déjà." },
-    { "titre": "Problème, solution, nom savant", "texte": "Chaque défaut appelle une pièce nouvelle, qui reçoit son vrai nom en dernier." },
-    { "titre": "Tu manipules", "texte": "Les animations reprennent les exemples du texte : tu changes les valeurs et tu vois le résultat." },
-    { "titre": "À toi", "texte": "Un exercice à la fin de chaque partie, avec la réponse cachée derrière un bouton." }
+    {
+      "titre": "Un objet simple",
+      "texte": "Deux téléphones et une ficelle, une lampe torche, un bureau de poste : on part de ce que tu connais déjà."
+    },
+    {
+      "titre": "Problème, solution, nom savant",
+      "texte": "Chaque défaut appelle une pièce nouvelle, qui reçoit son vrai nom en dernier."
+    },
+    {
+      "titre": "Tu manipules",
+      "texte": "Les animations reprennent les exemples du texte : tu changes les valeurs et tu vois le résultat."
+    },
+    {
+      "titre": "À toi",
+      "texte": "Un exercice à la fin de chaque partie, avec la réponse cachée derrière un bouton."
+    }
   ],
   "formations": [
-    { "id": "reseaux", "statut": "disponible", "titre": "Réseaux et transmission de données", "accroche": "Si tu relies deux téléphones par un fil, t'as Internet. Enfin… presque." },
-    { "id": "data-ia", "statut": "disponible", "titre": "Data science et intelligence artificielle", "accroche": "Si tu notes tes ventes dans un cahier, t'as de la data science. Enfin… presque." },
-    { "id": "python", "statut": "bientot", "titre": "Python", "accroche": "Programmer pas à pas, avec du code que tu fais tourner dans la page." },
-    { "id": "bases-de-donnees", "statut": "bientot", "titre": "Bases de données", "accroche": "Ranger, relier et interroger des données avec SQL." }
+    {
+      "id": "reseaux",
+      "statut": "disponible",
+      "titre": "Réseaux informatiques, pour débutant",
+      "accroche": "Zéro prérequis : du problème qui a fait naître le réseau jusqu'aux tâches et aux pannes de ton futur poste en entreprise."
+    },
+    {
+      "id": "data-ia",
+      "statut": "disponible",
+      "titre": "Data science et intelligence artificielle",
+      "accroche": "Si tu notes tes ventes dans un cahier, t'as de la data science. Enfin… presque."
+    },
+    {
+      "id": "reseaux-v1",
+      "statut": "disponible",
+      "titre": "Réseaux, ancienne version (niveau avancé)",
+      "accroche": "L'ancien cours en 12 modules, gardé pour mémoire. Commence plutôt par la nouvelle version."
+    },
+    {
+      "id": "python",
+      "statut": "bientot",
+      "titre": "Python",
+      "accroche": "Programmer pas à pas, avec du code que tu fais tourner dans la page."
+    },
+    {
+      "id": "bases-de-donnees",
+      "statut": "bientot",
+      "titre": "Bases de données",
+      "accroche": "Ranger, relier et interroger des données avec SQL."
+    }
   ]
 }

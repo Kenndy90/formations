@@ -221,3 +221,13 @@ input[type="range"] { accent-color: var(--accent); }
 .s-surface { fill: var(--surface); }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* vidéos commentées */
+.a-stage.film { background: var(--surface-2, var(--bg)); }
+.film-sub { min-height: 3.2em; margin: 10px 0 6px; padding: 10px 14px; border-radius: 8px; background: var(--fg); color: var(--bg); font-family: var(--font-ui); font-size: 0.98rem; line-height: 1.45; }
+.film-ctl .a-note { margin-left: auto; }
+/* chapitres débutant */
+.encadre.chapitre { background: var(--accent-soft); border-left: 4px solid var(--accent); }
+.encadre.chapitre p { margin: 0 0 .5em; }
+.encadre.chapitre ol { margin: .2em 0 0; }
+.article h2 .sp { color: var(--accent); font-family: var(--font-mono); font-size: .8em; margin-right: .4em; }

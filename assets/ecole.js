@@ -61,7 +61,7 @@
   }
   function splitTitle(t) {
     // « Module 3 — Si tu… Enfin… presque. » → numéro, phrase, chute
-    const m = t.match(/^(Module \d+)\s+—\s+(.*)$/);
+    const m = t.match(/^((?:Module|Chapitre) \d+)\s+—\s+(.*)$/);
     let num = m ? m[1] : '', rest = m ? m[2] : t, chute = '';
     const e = rest.match(/^(.*?)\s*(Enfin… .*)$/);
     if (e) { rest = e[1]; chute = e[2]; }
@@ -83,7 +83,7 @@
         return `<div class="card soon"><span class="pill">En préparation</span><h3>${esc(c.titre)}</h3><p class="hook">${esc(c.accroche)}</p></div>`;
       }
       const f = await formation(c.id);
-      const n = f.parties.length, done = store.count(c.id);
+      const n = f.parties.length, done = f.parties.filter(p => store.isRead(c.id, p.id)).length;
       const anims = f.parties.reduce((s, p) => s + (p.animations || 0), 0);
       return `<a class="card" href="#${c.id}"><span class="pill">Disponible</span><h3>${esc(c.titre)}</h3><p class="hook">${esc(c.accroche)}</p>
         <div class="meta"><span>${n} parties</span><span>${anims} animations</span><span>${done}/${n} lues</span></div>
@@ -107,7 +107,7 @@
     setCrumbs([{ label: f.titre }]);
     document.title = f.titre + " · L'Établi";
     const firstUnread = f.parties.find(p => !store.isRead(f.id, p.id)) || f.parties[0];
-    const done = store.count(f.id);
+    const done = f.parties.filter(p => store.isRead(f.id, p.id)).length;
     app.innerHTML = `
       <section class="f-head">
         <span class="eyebrow">Formation · ${f.parties.length} parties</span>
@@ -202,7 +202,8 @@
       const cat = await catalogue();
       if (!h) { await viewHome(); }
       else {
-        const c = cat.formations.find(c => c.statut === 'disponible' && (h === c.id || h.startsWith(c.id + '-')));
+        // l'identifiant le plus long gagne : « reseaux-v1-m03 » appartient à reseaux-v1, pas à reseaux
+        const c = cat.formations.filter(c => c.statut === 'disponible' && (h === c.id || h.startsWith(c.id + '-'))).sort((a, b) => b.id.length - a.id.length)[0];
         if (!c) { await viewHome(); }
         else {
           const f = await formation(c.id);
