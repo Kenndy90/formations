@@ -1,0 +1,68 @@
+<p><strong>Ce module t'apprend à construire un modèle qui marche sur des données qu'il n'a jamais vues. C'est la seule chose qui compte, et ce qui distingue un professionnel d'un amateur.</strong></p>
+<p>Avant le bac, ton voisin a appris par cœur les corrigés des dix derniers sujets. Au bac blanc, qui reprend un vieux sujet, il a 19. Au vrai bac, avec un sujet nouveau, il a 6. <strong>Les corrigés, ce sont les données d'entraînement. Le vrai bac, ce sont les données de demain.</strong> Ce qu'on veut, c'est réussir le vrai bac.</p>
+<p><strong>Problème : un modèle trop simple rate même les exemples qu'il a vus.</strong> Une droite pour décrire des données en forme de courbe se trompe partout. Il n'a pas assez de souplesse pour capter la règle. <strong>C'est le sous-apprentissage</strong> (<em>underfitting</em>). Ses erreurs viennent d'un parti pris trop rigide : <strong>c'est le biais</strong>. Remède : un modèle plus souple, ou de meilleures variables.</p>
+<p><strong>Problème : un modèle trop souple apprend aussi le bruit.</strong> Une courbe qui serpente pour passer exactement par chaque point a une erreur nulle sur l'entraînement… et des prédictions folles entre les points. C'est ton voisin et ses corrigés. <strong>C'est le surapprentissage</strong> (<em>overfitting</em>). Ses erreurs viennent de sa sensibilité aux détails de l'échantillon : avec d'autres données, il aurait appris une tout autre courbe. <strong>C'est la variance.</strong></p>
+<figure class="anim" data-anim="surapprentissage"></figure>
+<p><strong>Problème : comment savoir de quel côté tu es ?</strong> <strong>Alors tu compares toujours deux erreurs</strong> : celle sur l'entraînement et celle sur le test. Les deux hautes : sous-apprentissage. Entraînement bas, test haut : surapprentissage. Les deux basses et proches : tu as trouvé l'équilibre. <strong>C'est le compromis biais-variance</strong>, et l'écart entre les deux erreurs mesure <strong>la capacité à généraliser</strong>.</p>
+<p><strong>Problème : tu essaies 50 réglages et tu gardes celui qui donne le meilleur score de test.</strong> Sans le vouloir, tu as choisi en regardant le test : il n'est plus neutre. C'est comme réviser avec le vrai sujet du bac. Les réglages qu'on choisit avant l'entraînement (le degré de la courbe, la profondeur d'un arbre…) s'appellent <strong>des hyperparamètres</strong>, pour les distinguer des paramètres que le modèle apprend. <strong>Alors tu coupes en trois</strong> : l'entraînement pour apprendre, <strong>la validation</strong> pour choisir les hyperparamètres, et le test, rangé dans un coffre, qu'on ouvre <strong>une seule fois</strong> à la fin.</p>
+<p><strong>Problème : avec peu de données, couper en trois laisse trop peu pour apprendre.</strong> Et le score dépend beaucoup de la chance du découpage. <strong>Alors tu coupes les données d'entraînement en 5 parts.</strong> Tu entraînes sur 4 et tu valides sur la 5<sup>e</sup>, puis tu recommences en changeant la part de validation, 5 fois. Tu fais la moyenne des 5 scores. Toutes les données ont servi à valider une fois, et tu obtiens aussi l'écart entre les scores, qui dit si le résultat est stable. <strong>C'est la validation croisée</strong> (<em>k-fold cross-validation</em>).</p>
+<p><strong>Problème : ton modèle a 200 variables et surapprend.</strong> Il donne de gros coefficients à des variables inutiles pour coller au bruit. <strong>Alors tu ajoutes à la fonction de coût une pénalité qui grandit avec la taille des coefficients.</strong> Le modèle doit maintenant justifier chaque gros coefficient par une vraie baisse d'erreur. <strong>C'est la régularisation.</strong> Pénalité sur les carrés : <strong>Ridge</strong> (L2), qui rétrécit tous les coefficients. Pénalité sur les valeurs absolues : <strong>Lasso</strong> (L1), qui en met beaucoup à zéro, et fait donc le tri des variables. La force de la pénalité est un hyperparamètre, souvent appelé <code>alpha</code> ou <code>C</code>.</p>
+<p><strong>Problème : tu enchaînes imputation, standardisation, one-hot, modèle… et tu risques la fuite de données du module 3 à chaque validation croisée.</strong> <strong>Alors tu emballes toutes les étapes dans un seul objet</strong> qui apprend le nettoyage sur la partie d'entraînement seulement, à chaque découpage, automatiquement. <strong>C'est le <code>Pipeline</code></strong>. Avec lui, impossible de tricher sans le vouloir.</p>
+<p><strong>Dernier problème : tester tous les réglages à la main, c'est long.</strong> <strong>Alors tu donnes une grille de valeurs à essayer</strong>, et l'ordinateur fait une validation croisée pour chaque combinaison, puis garde la meilleure. <strong>C'est la recherche sur grille</strong>, <code>GridSearchCV</code>. Quand la grille est trop grande, on tire des combinaisons au hasard : <code>RandomizedSearchCV</code>.</p>
+<p>Bravo, ton modèle ne récite plus : il a compris.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Comment monter tout ça en code, du nettoyage au réglage, en une seule chaîne propre ?</p></aside>
+<h3>À retenir : la chaîne complète en code</h3>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+
+# Clients d'une salle de sport : vont-ils se réabonner ?
+rng = np.random.default_rng(5)
+n = 2000
+df = pd.DataFrame({
+    "age": rng.integers(18, 65, n).astype(float),
+    "visites_mois": rng.poisson(6, n).astype(float),
+    "anciennete_mois": rng.integers(1, 48, n),
+    "formule": rng.choice(["mensuelle", "trimestrielle", "annuelle"], n),
+    "commune": rng.choice(["Cocody", "Yopougon", "Marcory", "Plateau"], n),
+})
+score = 0.35 * df["visites_mois"] + 0.03 * df["anciennete_mois"] + (df["formule"] == "annuelle") * 1.0 - 2.5
+df["reabonne"] = (rng.random(n) &lt; 1 / (1 + np.exp(-score))).astype(int)
+df.loc[rng.random(n) &lt; 0.1, "age"] = np.nan                # des âges manquants
+
+X, y = df.drop(columns="reabonne"), df["reabonne"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=0)
+
+nombres = ["age", "visites_mois", "anciennete_mois"]
+categories = ["formule", "commune"]
+preparation = ColumnTransformer([
+    ("num", Pipeline([("imputer", SimpleImputer(strategy="median")),
+                      ("echelle", StandardScaler())]), nombres),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), categories),
+])
+chaine = Pipeline([("prep", preparation),
+                   ("modele", LogisticRegression(max_iter=1000))])
+
+# Validation croisée à 5 plis : 5 scores, puis leur moyenne et leur écart
+scores = cross_val_score(chaine, X_train, y_train, cv=5, scoring="roc_auc")
+print("AUC par pli :", scores.round(3), "moyenne :", scores.mean().round(3))
+
+# Recherche du meilleur C (l'inverse de la force de régularisation)
+grille = {"modele__C": [0.01, 0.1, 1, 10]}
+recherche = GridSearchCV(chaine, grille, cv=5, scoring="roc_auc")
+recherche.fit(X_train, y_train)
+print("Meilleur réglage :", recherche.best_params_)
+
+# Le coffre s'ouvre UNE fois, à la fin
+print("AUC sur le test :", round(recherche.score(X_test, y_test), 3))</code></pre>
+<aside class="encadre repere"><p><strong>Les données dans le temps se découpent dans le temps.</strong> Pour prédire les ventes de demain, entraîne sur le passé et teste sur la période la plus récente, jamais au hasard : sinon le modèle « voit » le futur. scikit-learn a un découpeur prévu pour ça : <code>TimeSeriesSplit</code>. Et méfie-toi des variables qui n'existent qu'après coup : une colonne « date de résiliation » prédit parfaitement… les clients qui ont déjà résilié. C'est aussi une fuite de données.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais le diagnostic et les remèdes. Sauras-tu les reconnaître dans des chiffres ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Erreur d'entraînement : 2 %. Erreur de test : 31 %. Diagnostic et deux remèdes ?</p></li><li><p>Erreur d'entraînement : 28 %. Erreur de test : 30 %. Diagnostic et deux remèdes ?</p></li><li><p>Une collègue fait une validation croisée et obtient les scores 0,91 / 0,62 / 0,88 / 0,93 / 0,70. Que remarques-tu ?</p></li></ol>
+<p><em>Réponses : 1. Surapprentissage (grand écart). Remèdes : régulariser davantage, simplifier le modèle (moins de variables, arbre moins profond), ajouter des données. 2. Sous-apprentissage (les deux erreurs sont hautes et proches). Remèdes : modèle plus souple, meilleures variables, moins de régularisation. 3. Les scores varient beaucoup : le résultat est instable. Il y a peut-être trop peu de données, ou des groupes très différents répartis inégalement entre les plis. La moyenne seule (0,81) cache ce problème.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Jusqu'ici, tous tes modèles traçaient des droites ou des frontières droites, avec des effets qui s'additionnent. Or dans la vraie vie, « il fait chaud » n'a d'effet que si c'est le week-end, et un client riche mais jeune ne se comporte pas comme un client riche et âgé. Existe-t-il des modèles qui raisonnent par cas, comme un humain ?</p></aside>

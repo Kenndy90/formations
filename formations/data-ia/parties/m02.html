@@ -1,0 +1,92 @@
+<p><strong>Ce module t'apprend à ranger, lire et interroger un tableau de données avec Python. C'est l'outil que tu utiliseras dans tous les autres modules.</strong></p>
+<p>Ta tante t'a confié son cahier. Tu recopies tout dans un tableur, Excel ou Google Sheets. <strong>Le tableur, c'est déjà un tableau de données : des lignes, des colonnes, des calculs.</strong></p>
+<p><strong>Problème : le tableur te fait cliquer.</strong> Trier, filtrer, recopier une formule : chaque mois, tu refais les mêmes clics, et tu en oublies un. Personne ne peut relire ce que tu as fait. Et au-delà d'un million de lignes, le tableur refuse. <strong>Alors tu écris les étapes en code</strong> : elles se relisent, se rejouent en une seconde et marchent sur des millions de lignes. La bibliothèque Python qui fait ça, <strong>c'est pandas</strong>, et son tableau, <strong>c'est le DataFrame</strong>. Une seule colonne de ce tableau s'appelle <strong>une Series</strong>. Le numéro de chaque ligne, à gauche, s'appelle <strong>l'index</strong>.</p>
+<p><strong>Problème : les données arrivent dans des fichiers de toutes sortes.</strong> <strong>Alors pandas sait les lire tous</strong>, avec une fonction par format. Le plus courant est le fichier texte où les valeurs sont séparées par des virgules ou des points-virgules : <strong>c'est le CSV</strong>.</p>
+<div class="table-wrap"><table><tr><th><p>Format</p></th><th><p>Lire</p></th><th><p>Écrire</p></th></tr><tr><td><p>CSV</p></td><td><p><code>pd.read_csv("f.csv", sep=";")</code></p></td><td><p><code>df.to_csv("f.csv", index=False)</code></p></td></tr><tr><td><p>Excel</p></td><td><p><code>pd.read_excel("f.xlsx")</code></p></td><td><p><code>df.to_excel("f.xlsx")</code></p></td></tr><tr><td><p>JSON</p></td><td><p><code>pd.read_json("f.json")</code></p></td><td><p><code>df.to_json("f.json")</code></p></td></tr><tr><td><p>Base SQL</p></td><td><p><code>pd.read_sql(requete, connexion)</code></p></td><td><p><code>df.to_sql("table", connexion)</code></p></td></tr></table></div>
+<p><strong>Problème : une colonne de nombres et une colonne de noms ne se traitent pas pareil.</strong> On fait la moyenne d'un prix, pas d'un nom de quartier. <strong>Alors chaque colonne reçoit un type.</strong> <strong>C'est le type de variable</strong>, que pandas appelle <code>dtype</code>.</p>
+<div class="table-wrap"><table><tr><th><p>Type de variable</p></th><th><p>Exemple</p></th><th><p>dtype pandas</p></th></tr><tr><td><p>Numérique continue (toute valeur possible)</p></td><td><p>Prix, température, durée</p></td><td><p><code>float64</code></p></td></tr><tr><td><p>Numérique discrète (on compte)</p></td><td><p>Nombre de bidons, nombre d'enfants</p></td><td><p><code>int64</code></p></td></tr><tr><td><p>Catégorielle nominale (sans ordre)</p></td><td><p>Produit, quartier, opérateur</p></td><td><p><code>object</code> ou <code>category</code></p></td></tr><tr><td><p>Catégorielle ordinale (avec un ordre)</p></td><td><p>Taille S &lt; M &lt; L, niveau d'études</p></td><td><p><code>category</code> ordonnée</p></td></tr><tr><td><p>Date et heure</p></td><td><p>Date de la vente</p></td><td><p><code>datetime64</code></p></td></tr><tr><td><p>Booléenne</p></td><td><p>Payé : oui/non</p></td><td><p><code>bool</code></p></td></tr></table></div>
+<p><strong>Problème : tu ouvres un fichier inconnu de 200 000 lignes.</strong> Par où commencer ? <strong>Alors tu fais toujours les quatre mêmes gestes</strong> : regarder les premières lignes, compter, lister les colonnes et leurs types, résumer les nombres. <strong>C'est le premier coup d'œil</strong> : <code>head()</code>, <code>shape</code>, <code>info()</code>, <code>describe()</code>.</p>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+
+# On fabrique un an de ventes (dans la vraie vie, tu ferais pd.read_csv)
+rng = np.random.default_rng(0)
+jours = pd.date_range("2025-01-01", "2025-12-31", freq="D")
+lignes = []
+for d in jours:
+    for produit, prix in [("bissap", 500), ("gingembre", 600), ("baobab", 700)]:
+        chaleur = rng.normal(31, 3)
+        qte = max(0, int(rng.normal(20, 6) + 2 * (chaleur - 31) + (8 if d.dayofweek == 5 else 0)))
+        lignes.append({"date": d, "produit": produit, "quantite": qte,
+                       "prix": prix, "temperature": round(chaleur, 1)})
+ventes = pd.DataFrame(lignes)
+ventes.to_csv("ventes.csv", index=False)      # on l'enregistre…
+
+ventes = pd.read_csv("ventes.csv", parse_dates=["date"])   # …et on le relit
+
+ventes.head()        # les 5 premières lignes
+ventes.shape         # (1095, 5) : 1 095 lignes, 5 colonnes
+ventes.info()        # colonnes, types, valeurs non vides
+ventes.describe()    # moyenne, écart-type, min, quartiles, max des colonnes numériques</code></pre>
+<p><strong>Problème : tu ne veux qu'une partie du tableau.</strong> Seulement la colonne des quantités, ou seulement les ventes de bissap. <strong>Alors tu sélectionnes des colonnes par leur nom, et des lignes par une condition.</strong> Une condition posée sur une colonne donne une colonne de vrai/faux : <strong>c'est un masque</strong>. Le tableau ne garde que les lignes où le masque vaut vrai : <strong>c'est un filtre</strong>.</p>
+<pre class="cli py"><code>ventes["quantite"]                     # une colonne (Series)
+ventes[["date", "quantite"]]           # plusieurs colonnes (DataFrame) : double crochet
+
+masque = ventes["produit"] == "bissap" # True / False pour chaque ligne
+ventes[masque]                         # seulement le bissap
+
+# Deux conditions : & (et), | (ou), chacune entre parenthèses
+ventes[(ventes["produit"] == "bissap") & (ventes["temperature"] > 34)]
+
+ventes.loc[0, "prix"]       # par étiquette : ligne d'index 0, colonne "prix"
+ventes.iloc[0, 3]           # par position : 1re ligne, 4e colonne</code></pre>
+<p><strong>Problème : il te manque une colonne, le chiffre d'affaires.</strong> Avec un tableur, tu recopierais une formule sur 1 095 lignes. <strong>Alors tu écris le calcul une seule fois, sur des colonnes entières.</strong> pandas l'applique à toutes les lignes d'un coup, sans boucle, environ cent fois plus vite. <strong>C'est le calcul vectorisé</strong>, fait par la bibliothèque <strong>NumPy</strong> qui travaille sous pandas.</p>
+<pre class="cli py"><code>ventes["ca"] = ventes["quantite"] * ventes["prix"]       # chiffre d'affaires
+ventes["mois"] = ventes["date"].dt.month                  # .dt : outils pour les dates
+ventes["samedi"] = ventes["date"].dt.dayofweek == 5       # lundi = 0, samedi = 5
+ventes.sort_values("ca", ascending=False).head(3)         # les 3 meilleures ventes</code></pre>
+<p><strong>Problème : ta tante demande « combien j'ai gagné par produit ? ».</strong> Il faut couper le tableau en paquets, un par produit, calculer une somme dans chaque paquet, puis rassembler les résultats. <strong>Alors tu demandes à pandas de regrouper.</strong> <strong>C'est le <code>groupby</code></strong>, qu'on décrit par trois mots : <strong>séparer, appliquer, combiner</strong>.</p>
+<figure class="anim" data-anim="groupby"></figure>
+<pre class="cli py"><code>ventes.groupby("produit")["ca"].sum()                 # CA total par produit
+ventes.groupby("mois")["quantite"].mean()             # quantité moyenne par mois
+ventes.groupby(["produit", "samedi"])["quantite"].mean()   # deux critères
+
+# Plusieurs résumés d'un coup
+ventes.groupby("produit").agg(total=("ca", "sum"),
+                              moyenne=("quantite", "mean"),
+                              jours=("date", "nunique"))
+
+# Un tableau croisé : produits en lignes, mois en colonnes
+ventes.pivot_table(index="produit", columns="mois", values="ca", aggfunc="sum")
+
+ventes["produit"].value_counts()    # combien de lignes par produit</code></pre>
+<p><strong>Problème : les prix d'achat sont dans un autre fichier.</strong> Pour calculer le bénéfice, il faut mettre côte à côte les ventes et les coûts. <strong>Alors tu recolles les deux tableaux grâce à une colonne commune</strong>, le nom du produit. <strong>C'est une jointure</strong>, <code>merge</code> en pandas. Empiler deux tableaux qui ont les mêmes colonnes (janvier puis février), <strong>c'est une concaténation</strong>, <code>concat</code>.</p>
+<pre class="cli py"><code>couts = pd.DataFrame({"produit": ["bissap", "gingembre", "baobab"],
+                      "cout_unitaire": [200, 260, 350]})
+ventes = ventes.merge(couts, on="produit", how="left")   # how : left, inner, outer
+ventes["benefice"] = (ventes["prix"] - ventes["cout_unitaire"]) * ventes["quantite"]
+ventes.groupby("produit")["benefice"].sum()</code></pre>
+<aside class="encadre repere"><p>Les quatre jointures : <strong>inner</strong> garde les lignes présentes des deux côtés ; <strong>left</strong> garde toutes les lignes du tableau de gauche ; <strong>right</strong>, toutes celles de droite ; <strong>outer</strong>, tout. Après une jointure, vérifie toujours le nombre de lignes : s'il a augmenté, une clé était en double.</p></aside>
+<p>Bravo, tu viens de construire ton premier tableau de bord en code.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Dans une entreprise, les données ne sont presque jamais dans un fichier CSV. Elles sont dans une base de données. Comment les en sortir ?</p></aside>
+<h3>Quand les données sont dans une base : SQL</h3>
+<p>Les entreprises rangent leurs données dans des <strong>bases de données relationnelles</strong> : des tableaux (on dit <em>tables</em>) reliés entre eux. On les interroge avec un langage commun à toutes : <strong>SQL</strong>. Tout data scientist doit savoir écrire les requêtes de base, car c'est souvent la première étape de chaque projet. Bonne nouvelle : tu connais déjà les idées, elles ont juste un autre nom.</p>
+<div class="table-wrap"><table><tr><th><p>Ce que tu veux</p></th><th><p>SQL</p></th><th><p>pandas</p></th></tr><tr><td><p>Choisir des colonnes</p></td><td><p><code>SELECT date, quantite FROM ventes</code></p></td><td><p><code>ventes[["date", "quantite"]]</code></p></td></tr><tr><td><p>Filtrer</p></td><td><p><code>WHERE produit = 'bissap'</code></p></td><td><p><code>ventes[ventes["produit"] == "bissap"]</code></p></td></tr><tr><td><p>Regrouper</p></td><td><p><code>GROUP BY produit</code></p></td><td><p><code>groupby("produit")</code></p></td></tr><tr><td><p>Filtrer après regroupement</p></td><td><p><code>HAVING SUM(ca) &gt; 100000</code></p></td><td><p>filtre sur le résultat du <code>groupby</code></p></td></tr><tr><td><p>Trier</p></td><td><p><code>ORDER BY ca DESC</code></p></td><td><p><code>sort_values("ca", ascending=False)</code></p></td></tr><tr><td><p>Joindre</p></td><td><p><code>JOIN couts ON ventes.produit = couts.produit</code></p></td><td><p><code>merge(couts, on="produit")</code></p></td></tr><tr><td><p>Limiter</p></td><td><p><code>LIMIT 10</code></p></td><td><p><code>head(10)</code></p></td></tr></table></div>
+<pre class="cli py"><code>import sqlite3                                    # une petite base SQL incluse dans Python
+con = sqlite3.connect("boutique.db")
+ventes.to_sql("ventes", con, if_exists="replace", index=False)
+
+requete = """
+SELECT produit, SUM(ca) AS total, AVG(quantite) AS moyenne
+FROM ventes
+WHERE temperature > 30
+GROUP BY produit
+ORDER BY total DESC
+"""
+pd.read_sql(requete, con)</code></pre>
+<aside class="encadre repere"><p>L'ordre d'écriture d'une requête est toujours le même : <code>SELECT</code> … <code>FROM</code> … <code>JOIN</code> … <code>WHERE</code> … <code>GROUP BY</code> … <code>HAVING</code> … <code>ORDER BY</code> … <code>LIMIT</code>. Règle d'or : <strong>filtre et regroupe dans la base</strong>, puis ne rapatrie dans pandas que ce dont tu as besoin.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais lire, filtrer, regrouper et joindre. Sais-tu le faire sans regarder ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Écris la ligne pandas qui donne la quantité moyenne vendue par produit, seulement les samedis.</p></li><li><p>Tu fais un <code>merge</code> entre un tableau de 1 000 ventes et un tableau de produits. Le résultat a 1 340 lignes. Que s'est-il passé ?</p></li><li><p>Traduis en SQL : <code>ventes[ventes["mois"] == 12].groupby("produit")["ca"].sum()</code>.</p></li></ol>
+<p><em>Réponses : 1. <code>ventes[ventes["samedi"]].groupby("produit")["quantite"].mean()</code>. 2. Un même produit apparaît plusieurs fois dans le tableau des produits : chaque vente a été recopiée autant de fois. Il faut dédoublonner la clé avant de joindre. 3. <code>SELECT produit, SUM(ca) FROM ventes WHERE mois = 12 GROUP BY produit</code>.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Ici, tes données étaient propres, parce que tu les as fabriquées. Les vraies arrivent avec des cases vides, des doublons, « Abidjan » écrit de cinq façons et des quantités négatives. Que faire avant de calculer quoi que ce soit ?</p></aside>

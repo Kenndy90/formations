@@ -1,0 +1,56 @@
+<p><strong>Ce module t'apprend à prédire une catégorie, et surtout à mesurer correctement un classifieur. C'est là que se trompent la plupart des débutants.</strong></p>
+<p>Ton téléphone reçoit : « FELICITATIONS ! Vous avez gagné 500 000 FCFA. Envoyez 5 000 FCFA de frais au 07… ». Tu sais tout de suite que c'est une arnaque. <strong>Toi, tu es le classifieur. Le SMS, c'est l'observation. « Arnaque » ou « normal », ce sont les deux classes.</strong></p>
+<p><strong>Problème : ton petit frère, lui, ne reconnaît pas les arnaques.</strong> Tu veux une règle automatique. <strong>Alors tu écris : « si le SMS contient le mot gagné, c'est une arnaque ».</strong> C'est un classifieur à règle. Problème : « J'ai gagné le match ! » est classé arnaque, et « Votre colis est bloqué, payez ici » passe.</p>
+<p><strong>Problème : un seul indice ne suffit jamais.</strong> <strong>Alors tu comptes plusieurs indices, chacun avec son poids</strong> : un lien suspect +3, une somme d'argent +2, des majuscules +1, un numéro connu −4. Tu additionnes pour obtenir un score. Comme au module 6, c'est une somme pondérée : z = w₁x₁ + w₂x₂ + … + b. Les poids <code>w</code>, le modèle les apprend sur des milliers de SMS déjà étiquetés.</p>
+<p><strong>Problème : un score de 7,3, ça ne veut rien dire.</strong> Ta tante veut un pourcentage. <strong>Alors tu passes le score dans une courbe en S qui l'écrase entre 0 et 1</strong> : un très grand score donne presque 1, un très petit presque 0, un score nul donne 0,5. <strong>C'est la fonction sigmoïde</strong> : p = 1 / (1 + e<sup>−z</sup>). Le modèle complet, somme pondérée puis sigmoïde, <strong>c'est la régression logistique</strong>. Malgré son nom, c'est un classifieur, et c'est le premier qu'on essaie en entreprise.</p>
+<p><strong>Problème : une probabilité de 0,73, il faut bien décider.</strong> Bloquer ou laisser passer ? <strong>Alors tu fixes une limite</strong> : au-dessus, arnaque ; en dessous, normal. <strong>C'est le seuil de décision.</strong> Par défaut 0,5, mais on verra que c'est rarement le bon.</p>
+<p><strong>Problème : ton modèle a 99 % de bonnes réponses. Excellent ?</strong> Pas forcément. Si 1 SMS sur 100 est une arnaque, un modèle paresseux qui répond toujours « normal » a aussi 99 % de bonnes réponses… et ne bloque rien. La part de bonnes réponses, <strong>c'est l'exactitude</strong> (<em>accuracy</em>), et elle ment dès que les classes sont déséquilibrées. <strong>Alors tu ranges les prédictions dans un tableau à quatre cases.</strong> <strong>C'est la matrice de confusion.</strong></p>
+<div class="table-wrap"><table><tr><th><p></p></th><th><p>Prédit arnaque</p></th><th><p>Prédit normal</p></th></tr><tr><td><p><strong>Vraie arnaque</strong></p></td><td><p><strong>Vrai positif (VP)</strong> : bien bloqué</p></td><td><p><strong>Faux négatif (FN)</strong> : arnaque qui passe</p></td></tr><tr><td><p><strong>Vrai normal</strong></p></td><td><p><strong>Faux positif (FP)</strong> : message de maman bloqué</p></td><td><p><strong>Vrai négatif (VN)</strong> : bien laissé passer</p></td></tr></table></div>
+<p>De ce tableau sortent les deux mesures qui comptent vraiment :</p>
+<ul><li><p><strong>La précision</strong> = VP / (VP + FP). « Quand je bloque, ai-je raison ? » Une précision faible veut dire beaucoup de fausses alertes.</p></li><li><p><strong>Le rappel</strong> = VP / (VP + FN). « Parmi toutes les arnaques, combien j'en attrape ? » Un rappel faible veut dire que beaucoup passent.</p></li></ul>
+<p><strong>Problème : quand tu montes le seuil, la précision monte mais le rappel baisse.</strong> Tu bloques moins, donc tu te trompes moins souvent… mais tu laisses passer plus. Il n'y a pas de seuil parfait. <strong>Alors tu choisis le seuil selon le coût de chaque erreur.</strong> Rater un cancer coûte bien plus cher qu'une fausse alerte : on veut un fort rappel. Bloquer un vrai virement de salaire énerve le client : on veut une forte précision. Pour résumer les deux en un seul nombre, on prend leur moyenne harmonique. <strong>C'est le score F1.</strong></p>
+<figure class="anim" data-anim="seuil"></figure>
+<p><strong>Problème : pour comparer deux modèles sans choisir de seuil, comment faire ?</strong> <strong>Alors tu essaies tous les seuils de 0 à 1</strong> et tu traces, pour chacun, la part d'arnaques attrapées (le rappel) contre la part de messages normaux bloqués à tort. <strong>C'est la courbe ROC.</strong> L'aire sous cette courbe, <strong>c'est l'AUC</strong> : 0,5 = pas mieux que pile ou face, 1 = parfait. Elle répond à : « si je prends une arnaque et un message normal au hasard, quelle est la chance que le modèle donne un score plus haut à l'arnaque ? »</p>
+<p><strong>Dernier problème : seulement 1 % d'arnaques, le modèle les ignore.</strong> Pendant l'entraînement, il a vu 99 fois plus de messages normaux : il a appris à dire « normal ». <strong>Alors tu donnes plus de poids aux exemples rares</strong> pendant l'entraînement (<code>class_weight="balanced"</code>), ou tu changes le seuil, ou tu rééchantillonnes. <strong>C'est le traitement du déséquilibre des classes.</strong></p>
+<p>Bravo, tu viens de construire un filtre anti-arnaque, et surtout de le mesurer honnêtement.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Comment entraîner ce classifieur et obtenir toutes ces mesures en code ?</p></aside>
+<h3>À retenir : la classification en code</h3>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import confusion_matrix, classification_report, roc_auc_score
+
+# 5 000 SMS décrits par quelques indices (dont 8 % d'arnaques)
+rng = np.random.default_rng(4)
+n = 5000
+arnaque = rng.random(n) &lt; 0.08
+sms = pd.DataFrame({
+    "lien":       (rng.random(n) &lt; np.where(arnaque, 0.7, 0.10)).astype(int),
+    "montant":    (rng.random(n) &lt; np.where(arnaque, 0.8, 0.15)).astype(int),
+    "majuscules": np.clip(rng.normal(np.where(arnaque, 0.35, 0.08), 0.08), 0, 1).round(2),
+    "contact_connu": (rng.random(n) &lt; np.where(arnaque, 0.05, 0.6)).astype(int),
+})
+sms["arnaque"] = arnaque.astype(int)
+
+X, y = sms.drop(columns="arnaque"), sms["arnaque"]
+# stratify=y : même proportion d'arnaques dans l'entraînement et le test
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, stratify=y, random_state=0)
+
+modele = LogisticRegression(class_weight="balanced")
+modele.fit(X_train, y_train)
+
+proba = modele.predict_proba(X_test)[:, 1]      # probabilité d'arnaque, entre 0 et 1
+seuil = 0.5
+pred = (proba >= seuil).astype(int)
+
+print(confusion_matrix(y_test, pred))            # [[VN, FP], [FN, VP]]
+print(classification_report(y_test, pred, target_names=["normal", "arnaque"]))
+print("AUC :", round(roc_auc_score(y_test, proba), 3))
+print("Poids appris :", dict(zip(X.columns, modele.coef_[0].round(2))))</code></pre>
+<aside class="encadre repere"><p>Attention : dans scikit-learn, la matrice de confusion met les <strong>vraies classes en lignes</strong>, dans l'ordre 0 puis 1. Elle se lit donc <code>[[VN, FP], [FN, VP]]</code>, l'inverse du tableau ci-dessus. Pour plus de deux classes (chat, chien, oiseau), les mêmes outils marchent : la matrice devient 3 × 3, et <code>classification_report</code> donne précision et rappel pour chaque classe.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais calculer les mesures. Sauras-tu choisir la bonne pour un cas réel ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Sur 1 000 transactions, dont 20 fraudes, ton modèle déclenche 50 alertes, dont 15 vraies fraudes. Calcule la précision et le rappel.</p></li><li><p>Pour un test de dépistage du paludisme grave chez l'enfant, tu privilégies la précision ou le rappel ? Tu montes ou tu baisses le seuil ?</p></li><li><p>Un collègue annonce « 97 % d'exactitude » sur la détection de clients qui vont résilier, alors que 3 % des clients résilient. Quelle question lui poses-tu ?</p></li></ol>
+<p><em>Réponses : 1. Précision = 15 / 50 = 30 %. Rappel = 15 / 20 = 75 %. 2. Le rappel : rater un enfant malade est bien plus grave qu'une fausse alerte. On baisse le seuil pour attraper plus de cas. 3. « Fais-tu mieux qu'un modèle qui répond toujours "reste" ? » Ce modèle paresseux a aussi 97 %. Il faut demander le rappel, la précision et la matrice de confusion.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Pour l'instant, tu as testé une seule fois, sur un seul découpage. Et si tu ajoutes des variables et des réglages jusqu'à ce que le score de test soit parfait, as-tu un bon modèle ou un modèle qui a appris tes données par cœur ?</p></aside>

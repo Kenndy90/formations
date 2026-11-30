@@ -1,0 +1,68 @@
+<p><strong>Ce module t'explique les réseaux de neurones et le deep learning : comment des millions de petits calculs apprennent à reconnaître une image ou un son, sans qu'un humain leur dise quoi regarder.</strong></p>
+<p>Dans ta chambre, l'interrupteur de la lampe a deux positions : allumé, éteint. Imagine maintenant un interrupteur un peu spécial : il est relié à plusieurs fils, chacun avec un bouton de réglage, et il ne s'allume que si le courant total qui arrive dépasse un certain niveau. <strong>Cet interrupteur, c'est un neurone artificiel. Les boutons de réglage, ce sont ses poids.</strong></p>
+<p><strong>Problème : comment cet interrupteur décide-t-il ?</strong> <strong>Alors il multiplie chaque entrée par son poids, additionne tout, ajoute un réglage de départ, et s'allume si le total dépasse zéro.</strong> Le réglage de départ, <strong>c'est le biais</strong>. Un neurone seul, <strong>c'est le perceptron</strong>, inventé en 1958. Tu le connais déjà : c'est la somme pondérée de la régression logistique du module 7, et il trace une frontière droite.</p>
+<p><strong>Problème : qui règle les boutons ?</strong> <strong>Alors tu lui montres des exemples un par un. Quand il se trompe, tu tournes chaque bouton un petit peu dans le sens qui aurait évité l'erreur.</strong> Quand il a raison, tu ne touches à rien. Après quelques passages sur tous les exemples, il a trouvé de bons réglages. <strong>C'est l'apprentissage du neurone.</strong> Un passage complet sur tous les exemples s'appelle <strong>une époque</strong> (<em>epoch</em>).</p>
+<figure class="anim" data-anim="neurone"></figure>
+<p><strong>Problème : un seul neurone ne sait tracer qu'une droite.</strong> Essaie dans l'animation le cas « OU exclusif » : le point est ambre si <em>une seule</em> des deux entrées est grande, vert sinon. Aucune droite ne sépare les deux couleurs. Ce petit échec a fait abandonner les réseaux de neurones pendant des années. <strong>Alors tu mets plusieurs neurones côte à côte, puis une autre rangée qui combine leurs réponses.</strong> Le premier rang trace plusieurs droites, le second les assemble en une frontière courbe. Chaque rang s'appelle <strong>une couche</strong> ; les rangs entre l'entrée et la sortie s'appellent <strong>couches cachées</strong>. <strong>C'est le réseau de neurones</strong> (ou perceptron multicouche). Avec beaucoup de couches, il devient <strong>profond</strong> : <strong>c'est le <em>deep learning</em></strong>.</p>
+<p><strong>Problème : empiler des sommes pondérées donne… une somme pondérée.</strong> Mille couches de calculs linéaires valent une seule couche. <strong>Alors, à la sortie de chaque neurone, tu ajoutes un petit pli</strong> : par exemple, garder la valeur si elle est positive, et mettre 0 sinon. Ce pli permet au réseau de dessiner n'importe quelle forme. <strong>C'est la fonction d'activation</strong> ; celle-là s'appelle <strong>ReLU</strong>, la plus utilisée. À la sortie, on met une sigmoïde pour une probabilité (oui/non), ou une <strong>softmax</strong> qui transforme plusieurs scores en probabilités qui font 100 % (chat 80 %, chien 15 %, oiseau 5 %).</p>
+<p><strong>Problème : un réseau a des millions de boutons. Quand il se trompe, lequel tourner ?</strong> Le bouton d'un neurone de la première couche n'agit qu'à travers toutes les couches suivantes. <strong>Alors tu pars de l'erreur à la sortie et tu remontes couche par couche, en calculant pour chaque bouton combien il a contribué à l'erreur.</strong> Puis chaque bouton fait un petit pas de descente de gradient (module 6). <strong>C'est la rétropropagation du gradient</strong> (<em>backpropagation</em>). On ne montre pas les exemples un par un mais par petits paquets de 32 ou 64 : <strong>les lots</strong> (<em>batches</em>).</p>
+<p><strong>Problème : une photo de 1 000 × 1 000 pixels, c'est 3 millions d'entrées.</strong> Relier chacune à chaque neurone donne des milliards de poids. Et un chat en haut à gauche doit être reconnu comme un chat en bas à droite. <strong>Alors tu fais glisser une petite loupe de 3 × 3 pixels sur toute l'image</strong>, avec les mêmes poids partout. Une loupe apprend à repérer un bord vertical, une autre un bord horizontal ; la couche suivante combine les bords en coins et en courbes, puis en yeux, en oreilles, puis en « chat ». Cette loupe glissante, <strong>c'est la convolution</strong>, et le réseau, <strong>un réseau de neurones convolutif</strong> (<strong>CNN</strong>). C'est ce qu'utilisent la reconnaissance faciale, la lecture des plaques d'immatriculation, l'analyse des radios.</p>
+<p><strong>Problème : les mots ne sont pas des nombres.</strong> <strong>Alors tu donnes à chaque mot une liste de quelques centaines de nombres, apprise de façon que les mots employés dans les mêmes phrases aient des listes proches.</strong> « Bissap » se retrouve près de « gingembre », loin de « voiture ». Ces listes sont des coordonnées dans un espace de sens. <strong>C'est le plongement lexical</strong>, en anglais <strong><em>embedding</em></strong>. On en fait aussi pour des produits, des clients, des images.</p>
+<p><strong>Problème : il faut des millions d'images pour entraîner un CNN, et des jours de calcul.</strong> Tu n'as que 500 photos de feuilles de manioc malades. <strong>Alors tu pars d'un réseau déjà entraîné par d'autres sur des millions d'images générales</strong> : ses premières couches savent déjà voir les bords, les textures, les formes. Tu ne réentraînes que les dernières couches sur tes 500 photos. <strong>C'est l'apprentissage par transfert</strong> (<em>transfer learning</em>), et c'est ainsi qu'on travaille en entreprise.</p>
+<p><strong>Dernier problème : un réseau a tant de poids qu'il surapprend facilement.</strong> <strong>Alors tu éteins au hasard une partie des neurones à chaque lot</strong>, pour qu'aucun ne devienne indispensable : <strong>c'est le <em>dropout</em></strong>. <strong>Et tu arrêtes l'entraînement dès que l'erreur de validation remonte</strong> : <strong>c'est l'arrêt précoce</strong> (<em>early stopping</em>). Pour aller vite, on calcule sur une carte graphique, le <strong>GPU</strong>, qui fait des milliers de multiplications à la fois.</p>
+<p>Bravo, tu viens de construire un cerveau artificiel. Enfin, de quoi reconnaître des chiffres.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Comment entraîner un vrai réseau de neurones en code ?</p></aside>
+<h3>À retenir : deux réseaux en code</h3>
+<p><strong>1. Avec scikit-learn</strong>, pour de petits réseaux sur données en tableau. Ici, 1 797 images de chiffres manuscrits de 8 × 8 pixels, incluses dans la bibliothèque :</p>
+<pre class="cli py"><code>from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import accuracy_score
+
+chiffres = load_digits()          # 64 pixels par image, étiquette de 0 à 9
+X_train, X_test, y_train, y_test = train_test_split(
+    chiffres.data, chiffres.target, test_size=0.2, random_state=0)
+
+reseau = make_pipeline(
+    StandardScaler(),
+    MLPClassifier(hidden_layer_sizes=(64, 32),   # deux couches cachées : 64 puis 32 neurones
+                  activation="relu",
+                  early_stopping=True,           # arrêt précoce sur une part de validation
+                  max_iter=500, random_state=0))
+reseau.fit(X_train, y_train)
+print("Exactitude :", round(accuracy_score(y_test, reseau.predict(X_test)), 3))   # environ 0,97</code></pre>
+<p><strong>2. Avec Keras</strong> (inclus dans TensorFlow, déjà dans Colab), la bibliothèque des vrais projets de deep learning. Un CNN sur MNIST : 70 000 chiffres manuscrits de 28 × 28 pixels. Active le GPU (menu Exécution) avant de lancer.</p>
+<pre class="cli py nocheck"><code>import keras
+from keras import layers
+
+(x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
+x_train = x_train[..., None] / 255.0      # pixels entre 0 et 1, + une dimension « canal »
+x_test = x_test[..., None] / 255.0
+
+modele = keras.Sequential([
+    keras.Input(shape=(28, 28, 1)),
+    layers.Conv2D(32, 3, activation="relu"),     # 32 loupes de 3x3
+    layers.MaxPooling2D(),                       # on réduit l'image de moitié
+    layers.Conv2D(64, 3, activation="relu"),
+    layers.MaxPooling2D(),
+    layers.Flatten(),
+    layers.Dropout(0.3),
+    layers.Dense(10, activation="softmax"),      # 10 probabilités, une par chiffre
+])
+modele.compile(optimizer="adam",
+               loss="sparse_categorical_crossentropy",
+               metrics=["accuracy"])
+modele.summary()                                 # nombre de poids par couche
+
+modele.fit(x_train, y_train, batch_size=64, epochs=5, validation_split=0.1,
+           callbacks=[keras.callbacks.EarlyStopping(patience=2, restore_best_weights=True)])
+print(modele.evaluate(x_test, y_test))           # exactitude d'environ 0,99</code></pre>
+<div class="table-wrap"><table><tr><th><p>Type de données</p></th><th><p>Architecture</p></th><th><p>Exemples</p></th></tr><tr><td><p>Tableau (colonnes)</p></td><td><p>Plutôt du gradient boosting (module 9) ; sinon un réseau dense</p></td><td><p>Crédit, churn, ventes</p></td></tr><tr><td><p>Images</p></td><td><p>CNN, ou Transformer pour la vision</p></td><td><p>Radios, plaques, contrôle qualité</p></td></tr><tr><td><p>Texte</p></td><td><p>Transformer (module 12)</p></td><td><p>Classement de mails, traduction, assistants</p></td></tr><tr><td><p>Son</p></td><td><p>CNN sur le spectrogramme, ou Transformer</p></td><td><p>Transcription vocale</p></td></tr><tr><td><p>Séries temporelles</p></td><td><p>Boosting avec variables de date, ou réseaux récurrents / Transformer</p></td><td><p>Prévision de consommation électrique</p></td></tr></table></div>
+<aside class="encadre repere"><p>Sur les données en tableau, les réseaux de neurones battent rarement le gradient boosting, et coûtent bien plus cher. Le deep learning brille quand les données sont <strong>brutes</strong> (pixels, sons, mots) et <strong>nombreuses</strong>. Ne prends pas un marteau-piqueur pour planter un clou.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais les pièces d'un réseau. Sauras-tu raisonner avec ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Un réseau a 4 entrées, une couche cachée de 3 neurones et 1 neurone de sortie. Combien a-t-il de poids et de biais en tout ?</p></li><li><p>Pourquoi un réseau sans fonction d'activation ne peut-il pas résoudre le OU exclusif, même avec 50 couches ?</p></li><li><p>Une start-up d'Abidjan veut reconnaître 12 maladies du cacaoyer sur photo et n'a que 2 000 images. Que lui conseilles-tu ?</p></li></ol>
+<p><em>Réponses : 1. Entrée → cachée : 4 × 3 = 12 poids + 3 biais. Cachée → sortie : 3 poids + 1 biais. Total : 19 paramètres. 2. Parce qu'une suite de sommes pondérées reste une somme pondérée : le réseau entier ne trace toujours qu'une droite. 3. L'apprentissage par transfert : partir d'un CNN pré-entraîné sur des millions d'images, réentraîner seulement les dernières couches, et multiplier les images par de petites transformations (rotations, recadrages, luminosité).</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Ces réseaux reconnaissent : ils disent « chat » ou « chiffre 7 ». Mais ChatGPT ou Claude écrivent des réponses entières, résument, traduisent, programment. Comment passe-t-on de reconnaître à écrire ?</p></aside>

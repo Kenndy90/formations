@@ -1,0 +1,182 @@
+<p><strong>Ce module est un projet complet, du premier rendez-vous avec le client jusqu'au modèle en service. Fais-le en entier dans un seul carnet Colab : c'est ton premier projet de portfolio.</strong></p>
+<p>Un opérateur mobile t'appelle. « Chaque mois, 6 % de nos abonnés partent chez la concurrence. Garder un client coûte cinq fois moins cher qu'en gagner un nouveau. Aide-nous. » Tu vas suivre la chaîne du module 1, étape par étape. Les données sont fabriquées par le code, pour que tu puisses tout refaire sans rien télécharger, mais elles ont les défauts des vraies.</p>
+<h2>Étape 1 — Transformer la demande en question</h2>
+<p>« Aide-nous » n'est pas une question. Avant d'écrire une ligne de code, tu poses quatre questions au client, et tu notes les réponses :</p>
+<ul><li><p><strong>Quelle décision allez-vous prendre ?</strong> « Appeler les clients à risque et leur offrir un bonus de 2 000 FCFA. Notre centre d'appels peut joindre 1 000 clients par mois. »</p></li><li><p><strong>Que veut-on prédire, exactement ?</strong> « Le client va-t-il résilier dans les 30 prochains jours ? » C'est une <strong>classification binaire</strong> (module 7). La cible s'appelle <em>churn</em> (attrition).</p></li><li><p><strong>Avec quelles informations, disponibles au moment de prédire ?</strong> Seulement ce qu'on connaît <em>avant</em> la résiliation (module 8 : pas de fuite).</p></li><li><p><strong>Comment saura-t-on que ça marche ?</strong> Un client gardé rapporte en moyenne 30 000 FCFA ; un appel coûte 500 FCFA plus le bonus de 2 000 FCFA. Le critère métier est donc l'argent gagné, pas l'exactitude.</p></li></ul>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> La question est claire. Il faut maintenant des données.</p></aside>
+<h2>Étape 2 — Collecter et charger</h2>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(42)
+n = 20000
+df = pd.DataFrame({
+    "client_id": np.arange(n),
+    "anciennete_mois": rng.integers(1, 72, n),
+    "forfait": rng.choice(["prepaye", "postpaye", "data_illimite"], n, p=[0.6, 0.25, 0.15]),
+    "recharge_mois_fcfa": rng.gamma(2, 2500, n).round(-2),
+    "appels_service_client": rng.poisson(0.8, n),
+    "data_go_mois": rng.gamma(2, 3, n).round(1),
+    "coupures_signalees": rng.poisson(0.5, n),
+    "region": rng.choice(["Abidjan", "Bouake", "San-Pedro", "Korhogo", "Daloa"], n),
+    "age": rng.normal(32, 9, n).round().clip(16, 80),
+})
+# La règle cachée (que le modèle devra retrouver)
+z = (-2.6 - 0.035 * df["anciennete_mois"] + 0.55 * df["appels_service_client"]
+     + 0.45 * df["coupures_signalees"] - 0.00008 * df["recharge_mois_fcfa"]
+     + 0.6 * (df["forfait"] == "prepaye") + 0.5 * (df["region"] == "Korhogo"))
+df["churn"] = (rng.random(n) &lt; 1 / (1 + np.exp(-z))).astype(int)
+
+# Les défauts des vraies données
+df.loc[rng.random(n) &lt; 0.05, "age"] = np.nan
+df.loc[rng.random(n) &lt; 0.03, "data_go_mois"] = np.nan
+df.loc[rng.random(n) &lt; 0.01, "region"] = df["region"].str.upper()
+df = pd.concat([df, df.sample(150, random_state=1)])          # quelques doublons
+
+print(df.shape)
+print("Taux de churn :", round(df["churn"].mean(), 3))</code></pre>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le fichier est chargé. Mais qu'y a-t-il dedans, et peut-on lui faire confiance ?</p></aside>
+<h2>Étape 3 — Nettoyer et explorer</h2>
+<pre class="cli py"><code># Premier coup d'œil (module 2)
+df.info()
+print(df.describe().round(1))
+print(df.isna().sum())
+
+# Nettoyage ligne par ligne, sans risque de fuite (module 3)
+df = df.drop_duplicates()
+df["region"] = df["region"].str.strip().str.title()
+print(df["region"].value_counts())
+
+# Exploration (module 4) : qui part le plus ?
+print(df.groupby("forfait")["churn"].mean().round(3))
+print(df.groupby("appels_service_client")["churn"].mean().round(3).head(6))
+print(df.groupby(pd.cut(df["anciennete_mois"], [0, 6, 12, 24, 48, 72]), observed=True)["churn"].mean().round(3))</code></pre>
+<p>Tu notes déjà trois pistes à présenter au client : les clients prépayés partent plus ; plus un client appelle le service client, plus il part ; les nouveaux clients partent bien plus que les anciens. Ce sont des corrélations, pas des preuves de cause (module 4), mais elles orientent la suite.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Avant de modéliser, il faut ranger le test dans le coffre, et savoir quel score battre.</p></aside>
+<h2>Étape 4 — Séparer et fixer la référence</h2>
+<pre class="cli py"><code>from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import roc_auc_score
+
+X = df.drop(columns=["client_id", "churn"])     # l'identifiant n'apprend rien
+y = df["churn"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=0)
+
+reference = DummyClassifier(strategy="prior").fit(X_train, y_train)
+print("AUC de référence :", roc_auc_score(y_test, reference.predict_proba(X_test)[:, 1]))   # 0,5</code></pre>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> La référence est à 0,5. Quels modèles essayer, sans fuite de données ?</p></aside>
+<h2>Étape 5 — Modéliser avec un pipeline</h2>
+<pre class="cli py"><code>from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.model_selection import cross_val_score, GridSearchCV
+
+nombres = ["anciennete_mois", "recharge_mois_fcfa", "appels_service_client",
+           "data_go_mois", "coupures_signalees", "age"]
+categories = ["forfait", "region"]
+prep = ColumnTransformer([
+    ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("std", StandardScaler())]), nombres),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), categories),
+])
+
+candidats = {
+    "logistique": Pipeline([("prep", prep), ("m", LogisticRegression(max_iter=1000))]),
+    "boosting": Pipeline([("prep", prep), ("m", HistGradientBoostingClassifier(random_state=0))]),
+}
+for nom, modele in candidats.items():
+    s = cross_val_score(modele, X_train, y_train, cv=5, scoring="roc_auc")
+    print(f"{nom:10s} AUC = {s.mean():.3f} ± {s.std():.3f}")
+
+# Réglage du boosting (module 8)
+grille = {"m__learning_rate": [0.03, 0.1], "m__max_depth": [3, None], "m__max_iter": [100, 300]}
+recherche = GridSearchCV(candidats["boosting"], grille, cv=5, scoring="roc_auc", n_jobs=-1)
+recherche.fit(X_train, y_train)
+print("Meilleurs réglages :", recherche.best_params_, round(recherche.best_score_, 3))</code></pre>
+<aside class="encadre repere"><p>Ici, la logistique et le boosting font presque jeu égal : la règle cachée est une somme pondérée, exactement ce que la logistique sait représenter. Dans un vrai projet, si le modèle simple est aussi bon, <strong>garde le simple</strong> (module 9). On continue avec celui qui a le meilleur score de validation croisée.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le modèle donne une probabilité. Mais le centre d'appels a besoin d'une liste. Où placer le seuil ?</p></aside>
+<h2>Étape 6 — Évaluer une seule fois, et choisir le seuil avec l'argent</h2>
+<pre class="cli py"><code>from sklearn.metrics import classification_report
+
+# On garde le meilleur en validation croisée (jamais en regardant le test)
+cv_logistique = cross_val_score(candidats["logistique"], X_train, y_train, cv=5, scoring="roc_auc").mean()
+if recherche.best_score_ >= cv_logistique:
+    final = recherche.best_estimator_                  # déjà réentraîné sur tout X_train
+else:
+    final = candidats["logistique"].fit(X_train, y_train)
+
+proba = final.predict_proba(X_test)[:, 1]
+print("AUC sur le test :", round(roc_auc_score(y_test, proba), 3))   # le coffre s'ouvre une fois
+
+# Valeur d'une campagne : on appelle les clients au-dessus du seuil.
+# On suppose qu'un appel convainc 30 % des vrais partants de rester.
+GAIN_CLIENT, COUT_APPEL, TAUX_SUCCES = 30000, 2500, 0.30
+def valeur(seuil):
+    appeles = proba >= seuil
+    vrais_partants = (appeles & (y_test.values == 1)).sum()
+    return vrais_partants * TAUX_SUCCES * GAIN_CLIENT - appeles.sum() * COUT_APPEL, appeles.sum()
+
+for s in [0.05, 0.1, 0.15, 0.2, 0.3, 0.5]:
+    v, nb = valeur(s)
+    print(f"seuil {s:.2f} : {nb:5d} appels, gain net {v:>12,.0f} FCFA")
+
+meilleur = max(np.arange(0.02, 0.6, 0.01), key=lambda s: valeur(s)[0])
+print("Seuil le plus rentable :", round(meilleur, 2))
+print(classification_report(y_test, (proba >= meilleur).astype(int)))</code></pre>
+<p>Le seuil le plus rentable tombe vers 0,27, loin du 0,5 par défaut. Ce n'est pas un hasard : appeler un client rapporte en moyenne p × 30 % × 30 000 = p × 9 000 FCFA, et coûte 2 500 FCFA. L'appel est rentable dès que p × 9 000 &gt; 2 500, donc dès que p dépasse 2 500 / 9 000 ≈ 0,28. C'est le module 7 traduit en FCFA : <strong>le seuil se choisit avec le coût des erreurs, pas par défaut.</strong> (Ce calcul suppose que les probabilités du modèle sont fiables ; c'est le cas d'une régression logistique bien réglée, à vérifier pour les autres modèles.) Et si le centre d'appels ne peut joindre que 1 000 clients par mois, tu prends simplement les 1 000 probabilités les plus hautes.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le directeur demande : « Pourquoi ces clients-là ? ». Il faut expliquer le modèle.</p></aside>
+<h2>Étape 7 — Expliquer</h2>
+<pre class="cli py"><code>from sklearn.inspection import permutation_importance
+
+imp = permutation_importance(final, X_test, y_test, scoring="roc_auc", n_repeats=5, random_state=0)
+print(pd.Series(imp.importances_mean, index=X_test.columns).sort_values(ascending=False).round(4))</code></pre>
+<p>Tu retrouves les variables de la règle cachée en tête (ancienneté, appels au service client, coupures, recharges, forfait, région), et l'âge et la data presque à zéro : le modèle a compris. Pour le client, tu traduis en actions : « les nouveaux abonnés prépayés qui appellent le service client et subissent des coupures sont les plus à risque : améliorez le réseau à Korhogo et soignez les trois premiers mois ».</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le modèle vit dans ton carnet. Le centre d'appels, lui, a besoin d'une liste tous les mois, sans toi.</p></aside>
+<h2>Étape 8 — Sauvegarder et servir le modèle</h2>
+<p>On enregistre le pipeline complet (nettoyage + modèle) dans un fichier. Le pipeline contient tout : pas besoin de refaire le nettoyage à la main.</p>
+<pre class="cli py"><code>import joblib
+joblib.dump(final, "modele_churn.joblib")
+
+# Plus tard, ailleurs : on recharge et on prédit sur les clients du mois
+modele = joblib.load("modele_churn.joblib")
+clients_du_mois = X_test.head(5)
+print(modele.predict_proba(clients_du_mois)[:, 1].round(3))</code></pre>
+<p>Pour qu'une autre application (le logiciel du centre d'appels, un site web) interroge le modèle, on le place derrière une <strong>API</strong> : une adresse web qui reçoit les informations d'un client et renvoie sa probabilité. La bibliothèque <strong>FastAPI</strong> fait ça en vingt lignes. Enregistre ce code dans un fichier <code>api.py</code>, à côté de <code>modele_churn.joblib</code> :</p>
+<pre class="cli py nocheck"><code># api.py — lancer avec :  uvicorn api:app --reload
+import joblib
+import pandas as pd
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI(title="Prédiction du churn")
+modele = joblib.load("modele_churn.joblib")
+
+class Client(BaseModel):
+    anciennete_mois: int
+    forfait: str
+    recharge_mois_fcfa: float
+    appels_service_client: int
+    data_go_mois: float | None = None
+    coupures_signalees: int
+    region: str
+    age: float | None = None
+
+@app.post("/predire")
+def predire(client: Client):
+    ligne = pd.DataFrame([client.model_dump()])
+    p = float(modele.predict_proba(ligne)[0, 1])
+    return {"probabilite_churn": round(p, 3), "a_appeler": p >= 0.27}</code></pre>
+<p>Une fois lancé, la page <code>http://127.0.0.1:8000/docs</code> permet de tester l'API dans le navigateur. En entreprise, on emballe ce dossier dans un conteneur <strong>Docker</strong> pour le faire tourner sur un serveur ou dans le cloud. Pour une liste mensuelle, plus simple encore : un script planifié qui lit la base, prédit pour tous les clients et écrit la liste dans un fichier ou une table. <strong>C'est la prédiction par lot</strong> (<em>batch</em>), la plus fréquente.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Le modèle tourne. Mais le monde change : une nouvelle offre concurrente, une nouvelle région couverte. Dans six mois, sera-t-il encore bon ?</p></aside>
+<h2>Étape 9 — Surveiller et réentraîner</h2>
+<p>Un modèle en service se dégrade avec le temps, parce que les données de demain ne ressemblent plus à celles d'hier. <strong>C'est la dérive</strong> (<em>drift</em>). On surveille trois choses, chaque mois :</p>
+<ul><li><p><strong>Les entrées</strong> : la distribution de chaque variable a-t-elle changé ? (Recharges moyennes, part de prépayé, nouvelles régions inconnues.)</p></li><li><p><strong>Les sorties</strong> : la part de clients signalés a-t-elle bondi ou chuté sans raison ?</p></li><li><p><strong>La performance réelle</strong> : un mois plus tard, on sait qui est vraiment parti. On recalcule l'AUC et le gain net sur ces vrais résultats.</p></li></ul>
+<p>Quand la performance baisse, on réentraîne le pipeline sur les données récentes, on le compare à l'ancien sur la même période, et on ne le met en service que s'il est meilleur. Automatiser ce cycle (versions des données et des modèles, réentraînement, tests, déploiement, surveillance), <strong>c'est le MLOps</strong>, et des outils comme <strong>MLflow</strong> gardent la trace de chaque modèle, de ses réglages et de ses scores.</p>
+<aside class="encadre repere"><p><strong>La liste de contrôle d'un projet terminé.</strong> La question métier et le critère de succès sont écrits. Les données et leurs défauts sont décrits. Le découpage d'entraînement et de test est fixé, sans fuite. Un modèle de référence a été battu nettement. Le seuil est choisi avec les coûts. Le modèle est expliqué en mots simples. Le pipeline complet est sauvegardé. La surveillance est prévue. Le carnet se relance de bout en bout sans erreur.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais mener un projet de bout en bout. Sauras-tu adapter la méthode à un autre sujet, sans l'aide du texte ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Refais le projet en changeant le contexte : une banque veut prédire les clients qui ne rembourseront pas leur microcrédit. Écris les réponses aux quatre questions de l'étape 1, puis dis quelle erreur coûte le plus cher, et dans quel sens tu déplaces le seuil.</p></li><li><p>Six mois après la mise en service, l'AUC mesurée sur les vrais résultats est passée de 0,80 à 0,66. Les recharges moyennes ont baissé de 30 % depuis une nouvelle offre concurrente. Que fais-tu ?</p></li></ol>
+<p><em>Réponses : 1. Décision : accorder ou refuser le crédit (ou en réduire le montant). Cible : le client aura-t-il plus de 90 jours de retard dans les 12 mois ? Informations : seulement celles connues à la demande de crédit (revenus, historique, ancienneté), jamais les retards futurs. Succès : argent prêté et récupéré moins pertes. Accorder un crédit qui ne sera pas remboursé coûte en général bien plus que refuser un bon client : on baisse le seuil de « risque » pour refuser plus prudemment, en surveillant qu'on n'exclut pas trop de bons clients. 2. C'est une dérive : les entrées ont changé. On réentraîne sur les données récentes (qui reflètent la nouvelle offre), on compare l'ancien et le nouveau modèle sur les derniers mois, et on met en service le meilleur. On ajoute une alerte automatique sur la distribution des recharges.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les compétences techniques. Mais quels postes existent, comment se faire embaucher, et quelles règles respecter quand un modèle décide pour des personnes ?</p></aside>

@@ -1,0 +1,63 @@
+<p>Ce cours suit la même méthode que les autres : tu pars d'un objet simple, chaque problème t'oblige à ajouter une pièce, et chaque pièce reçoit son vrai nom. À la fin, tu sais mener un projet de données de bout en bout : poser la question, préparer les données, entraîner un modèle, le mesurer honnêtement et le mettre en service. C'est ce qu'on attend d'un data scientist junior qu'on embauche.</p>
+<h2>Mode d'emploi</h2>
+<p><strong>Lis chaque module une fois en entier, puis tape toi-même son code dans un carnet Python.</strong> Ne copie-colle pas : taper le code t'oblige à le lire, et les erreurs que tu feras t'apprendront autant que le texte.</p>
+<p>Chaque module suit le même déroulé :</p>
+<ol><li><p><strong>Un objet simple</strong> au départ (un cahier de ventes, une pièce de monnaie, le jeu « Qui est-ce ? »…).</p></li><li><p><strong>Problème → Alors tu ajoutes… → C'est le…</strong> : chaque pièce arrive pour réparer un défaut, puis reçoit son vrai nom.</p></li><li><p><strong>À retenir</strong> : les règles, les formules et le code à connaître.</p></li><li><p><strong>À toi</strong> : un petit exercice, avec la réponse cachée derrière un bouton.</p></li></ol>
+<p>Chaque partie se termine par un <strong>problème soulevé</strong> : ce qu'elle ne règle pas encore. La partie suivante le traite.</p>
+<aside class="encadre repere"><p>Tu n'as pas besoin d'être fort en maths. Chaque formule arrive après l'idée, avec un exemple chiffré. Si tu sais faire une moyenne et lire un graphique, tu as le niveau pour commencer.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Pour manipuler des données et entraîner des modèles, il te faut un atelier. Lequel, et comment l'avoir sans rien installer ni rien payer ?</p></aside>
+<h3>Le matériel (gratuit)</h3>
+<div class="table-wrap"><table><tr><th><p>Outil</p></th><th><p>À quoi il sert</p></th><th><p>Comment l'obtenir</p></th></tr><tr><td><p><strong>Google Colab</strong></p></td><td><p>Un carnet Python dans le navigateur, avec toutes les bibliothèques du cours déjà installées, et même une carte graphique pour le module 11. C'est ton atelier principal.</p></td><td><p>Avec un compte Google, va sur colab.research.google.com puis « Nouveau notebook ». Rien à installer, fonctionne aussi sur une tablette.</p></td></tr><tr><td><p><strong>Python</strong></p></td><td><p>Le langage de la data science. Lisible, gratuit, et toutes les bibliothèques sérieuses existent pour lui.</p></td><td><p>Déjà dans Colab.</p></td></tr><tr><td><p><strong>pandas, NumPy</strong></p></td><td><p>Ranger et calculer sur des tableaux de données.</p></td><td><p>Déjà dans Colab.</p></td></tr><tr><td><p><strong>Matplotlib, seaborn</strong></p></td><td><p>Dessiner des graphiques.</p></td><td><p>Déjà dans Colab.</p></td></tr><tr><td><p><strong>scikit-learn</strong></p></td><td><p>Entraîner et évaluer les modèles classiques d'apprentissage automatique.</p></td><td><p>Déjà dans Colab.</p></td></tr><tr><td><p><strong>Anaconda</strong> (plus tard)</p></td><td><p>Tout installer sur ton propre PC, pour travailler sans connexion.</p></td><td><p>Gratuit, site anaconda.com. Utile quand tu auras ton premier vrai projet.</p></td></tr></table></div>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Colab est ouvert. Mais un carnet, ça se manipule comment ?</p></aside>
+<h3>Les gestes de base dans Colab</h3>
+<ul><li><p><strong>Une cellule</strong> est une petite case de code. Tu écris dedans, puis <strong>Maj + Entrée</strong> l'exécute et affiche le résultat juste en dessous.</p></li><li><p><strong>+ Code</strong> ajoute une cellule de code ; <strong>+ Texte</strong> ajoute une cellule de notes. Un bon carnet alterne les deux : on explique ce qu'on fait, puis on le fait.</p></li><li><p><strong>Les cellules partagent la mémoire.</strong> Une variable créée dans une cellule existe dans les suivantes. Si tout part de travers : menu <strong>Exécution → Redémarrer la session</strong>, puis relance les cellules dans l'ordre.</p></li><li><p><strong>Charger un fichier</strong> : icône dossier à gauche, puis « Importer ». Le fichier est effacé quand la session se ferme ; garde l'original sur ton PC ou dans ton Google Drive.</p></li><li><p><strong>Installer une bibliothèque manquante</strong> : une cellule avec <code>!pip install nom</code>. Le point d'exclamation envoie la commande au système.</p></li><li><p><strong>Avoir une carte graphique</strong> (module 11) : menu <strong>Exécution → Modifier le type d'exécution → GPU</strong>.</p></li></ul>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais exécuter une cellule. Mais pour écrire dedans, il te faut un minimum de Python.</p></aside>
+<h3>Le minimum de Python pour ce cours</h3>
+<p>Tu n'as pas besoin de tout Python. Ces dix gestes suffisent pour suivre le cours. Tape-les dans Colab, une cellule à la fois.</p>
+<pre class="cli py"><code># 1. Une variable : une étiquette posée sur une valeur
+prix = 500            # un nombre entier (int)
+taux = 0.18           # un nombre à virgule (float) : on écrit un point, pas une virgule
+produit = "bissap"    # du texte (str), entre guillemets
+en_stock = True       # vrai ou faux (bool)
+
+# 2. Calculer et afficher
+total = prix * 3
+print("Total :", total)          # Total : 1500
+
+# 3. Une liste : plusieurs valeurs dans l'ordre, numérotées à partir de 0
+ventes = [12, 30, 25, 8]
+print(ventes[0])                 # 12 (le premier)
+print(len(ventes))               # 4 (le nombre d'éléments)
+ventes.append(17)                # ajoute 17 à la fin
+
+# 4. Un dictionnaire : des valeurs rangées par nom
+stock = {"bissap": 40, "gingembre": 25}
+print(stock["bissap"])           # 40
+
+# 5. Une condition
+if total > 1000:
+    print("Grosse vente")        # l'indentation (4 espaces) délimite le bloc
+else:
+    print("Petite vente")
+
+# 6. Une boucle : répéter pour chaque élément
+for v in ventes:
+    print(v * prix)
+
+# 7. Une fonction : un calcul réutilisable
+def chiffre_affaires(quantite, prix_unitaire):
+    return quantite * prix_unitaire
+
+print(chiffre_affaires(10, 500))  # 5000
+
+# 8. Importer une bibliothèque, avec son surnom habituel
+import numpy as np
+import pandas as pd
+
+# 9. Une liste « en compréhension » : transformer une liste en une ligne
+doubles = [v * 2 for v in ventes]
+
+# 10. Une f-string : glisser des valeurs dans un texte
+print(f"Le {produit} coûte {prix} FCFA")</code></pre>
+<aside class="encadre repere"><p>Quand une cellule affiche une erreur, lis la <strong>dernière ligne</strong> en premier : c'est elle qui dit ce qui ne va pas. <code>NameError</code> : une variable n'existe pas (faute de frappe, ou cellule précédente pas exécutée). <code>KeyError</code> : un nom de colonne ou de clé n'existe pas. <code>IndentationError</code> : les espaces en début de ligne ne sont pas alignés.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as l'atelier et les outils. Mais au fond, c'est quoi, la data science ? Et l'IA, c'est la même chose ?</p></aside>
