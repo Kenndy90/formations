@@ -1,0 +1,54 @@
+<p><strong>Ce module t'apprend à trouver de la structure dans des données sans réponse connue : regrouper, simplifier, repérer l'inhabituel.</strong></p>
+<p>Après la lessive, tu vides un sac de chaussettes sur le lit. Personne ne t'a dit combien de paires il y a, ni lesquelles vont ensemble. Tu les regroupes quand même, par couleur, par taille, par motif. <strong>Les chaussettes, ce sont les données. Les tas que tu formes, ce sont les groupes que l'ordinateur doit trouver seul.</strong></p>
+<p><strong>Problème : pour regrouper « ce qui se ressemble », il faut mesurer la ressemblance.</strong> <strong>Alors tu places chaque client comme un point</strong> (par exemple : montant moyen du panier, nombre de visites par mois) <strong>et tu mesures la longueur du trait entre deux points.</strong> Courte : ils se ressemblent. <strong>C'est la distance</strong> (euclidienne, celle de la règle). Comme au k-NN, les colonnes doivent être à la même échelle, sinon les FCFA écrasent tout.</p>
+<p><strong>Problème : tu veux 3 groupes, mais où sont-ils ?</strong> <strong>Alors tu poses 3 punaises au hasard. Chaque client rejoint la punaise la plus proche. Puis chaque punaise se déplace au centre de son groupe. Et tu recommences</strong> : les clients changent de punaise, les punaises se recentrent… jusqu'à ce que plus rien ne bouge. Les punaises s'appellent <strong>les centroïdes</strong>, et l'algorithme, <strong>c'est k-means</strong> (les k moyennes). C'est la méthode de regroupement la plus utilisée. Regrouper sans étiquettes, <strong>c'est le <em>clustering</em></strong>, et chaque groupe <strong>un cluster</strong>.</p>
+<figure class="anim" data-anim="kmeans"></figure>
+<p><strong>Problème : combien de groupes choisir ?</strong> Avec autant de groupes que de clients, chacun est parfaitement à sa place, mais ça ne sert à rien. <strong>Alors tu mesures la dispersion à l'intérieur des groupes pour k = 1, 2, 3… et tu traces la courbe.</strong> Elle baisse vite, puis plus lentement. Le point où elle se plie comme un coude donne un bon k. <strong>C'est la méthode du coude.</strong> Pour vérifier, on regarde si chaque point est bien plus proche de son groupe que du groupe voisin : <strong>c'est le score de silhouette</strong>, entre −1 et 1, plus c'est haut mieux c'est. Mais le dernier mot revient au métier : 4 groupes que le marketing sait nommer et utiliser valent mieux que 7 groupes « optimaux » incompréhensibles.</p>
+<p><strong>Problème : k-means cherche des groupes ronds.</strong> Si les clients forment un croissant ou un anneau, il les coupe mal. Et il oblige chaque point à rejoindre un groupe, même les cas isolés. <strong>Alors tu regroupes par densité</strong> : une zone où les points sont serrés forme un groupe, quelle que soit sa forme, et les points isolés restent seuls, étiquetés « bruit ». <strong>C'est DBSCAN.</strong></p>
+<p><strong>Problème : tes clients ont 40 colonnes.</strong> Impossible de les dessiner, et beaucoup de colonnes disent la même chose (montant total et nombre d'achats montent ensemble). <strong>Alors tu cherches les quelques directions dans lesquelles les données varient le plus, et tu ne gardes qu'elles.</strong> Pense à l'ombre d'un objet sur un mur : bien orientée, une ombre en 2D suffit à reconnaître une main en 3D. <strong>C'est l'analyse en composantes principales</strong>, l'<strong>ACP</strong> (en anglais <em>PCA</em>). Réduire le nombre de colonnes en gardant l'essentiel, <strong>c'est la réduction de dimension</strong>. Chaque nouvelle direction, une <strong>composante</strong>, est un mélange des anciennes colonnes, et on sait quelle part de l'information elle garde.</p>
+<p><strong>Dernier problème : la banque ne veut pas des groupes, elle veut les cas bizarres.</strong> Un retrait de 2 millions à 3 h du matin sur un compte qui retire 20 000 FCFA par semaine. <strong>Alors tu cherches les points faciles à isoler du reste</strong> : un point normal est noyé dans la foule, un point bizarre se sépare en deux ou trois coupes au hasard. <strong>C'est la détection d'anomalies</strong>, et cet algorithme-là s'appelle <strong>la forêt d'isolement</strong> (<em>Isolation Forest</em>). Elle sert pour la fraude, les pannes de machines, les intrusions informatiques.</p>
+<p>Bravo, tu viens de trier les chaussettes sans connaître les paires.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Comment faire tout ça en code sur une vraie base clients, et à quoi ça sert concrètement ?</p></aside>
+<h3>À retenir : segmenter des clients en code</h3>
+<p>L'usage le plus fréquent en entreprise est la segmentation <strong>RFM</strong> : pour chaque client, la <strong>R</strong>écence (jours depuis le dernier achat), la <strong>F</strong>réquence (nombre d'achats) et le <strong>M</strong>ontant (total dépensé).</p>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.decomposition import PCA
+from sklearn.ensemble import IsolationForest
+
+rng = np.random.default_rng(6)
+# Trois types de clients cachés : fidèles, occasionnels, partis
+def groupe(n, r, f, m):
+    return pd.DataFrame({"recence": rng.normal(r, r * 0.3, n).clip(1),
+                         "frequence": rng.normal(f, f * 0.3, n).clip(1),
+                         "montant": rng.normal(m, m * 0.3, n).clip(500)})
+rfm = pd.concat([groupe(300, 10, 25, 180000),
+                 groupe(500, 45, 6, 40000),
+                 groupe(200, 200, 2, 15000)], ignore_index=True)
+
+Z = StandardScaler().fit_transform(rfm)          # même échelle pour les trois colonnes
+
+for k in range(2, 7):                            # coude et silhouette
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Z)
+    print(k, "inertie :", round(km.inertia_), " silhouette :", round(silhouette_score(Z, km.labels_), 3))
+
+km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Z)
+rfm["segment"] = km.labels_
+print(rfm.groupby("segment").agg(["mean", "count"]).round(0))   # on décrit chaque groupe pour le nommer
+
+acp = PCA(n_components=2).fit(Z)
+print("Information gardée par 2 composantes :", acp.explained_variance_ratio_.sum().round(3))
+
+iso = IsolationForest(contamination=0.01, random_state=0).fit(Z)
+rfm["anomalie"] = iso.predict(Z) == -1            # -1 = anomalie
+print(rfm[rfm["anomalie"]].head())</code></pre>
+<div class="table-wrap"><table><tr><th><p>Tu veux…</p></th><th><p>Méthode</p></th><th><p>scikit-learn</p></th></tr><tr><td><p>Des groupes ronds, nombre connu</p></td><td><p>k-means</p></td><td><p><code>KMeans</code></p></td></tr><tr><td><p>Des groupes de forme libre, avec du bruit</p></td><td><p>DBSCAN</p></td><td><p><code>DBSCAN</code></p></td></tr><tr><td><p>Moins de colonnes, ou un dessin en 2D</p></td><td><p>ACP</p></td><td><p><code>PCA</code></p></td></tr><tr><td><p>Les cas inhabituels</p></td><td><p>Forêt d'isolement</p></td><td><p><code>IsolationForest</code></p></td></tr></table></div>
+<aside class="encadre repere"><p>Un clustering ne se « vérifie » pas comme une classification : il n'y a pas de bonne réponse. Un bon clustering est <strong>stable</strong> (relance-le avec une autre graine : les groupes restent-ils les mêmes ?) et <strong>utile</strong> (chaque groupe se décrit en une phrase et appelle une action différente : fidéliser, relancer, reconquérir).</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les outils du non supervisé. Sauras-tu les utiliser à bon escient ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Tu lances k-means sur « âge » (18 à 70) et « revenu annuel » (500 000 à 30 000 000 FCFA) sans standardiser. Que va-t-il se passer ?</p></li><li><p>Ta courbe d'inertie baisse fortement de k = 1 à k = 4, puis presque plus. Quel k choisis-tu ?</p></li><li><p>Un opérateur veut repérer les cartes SIM utilisées par des fraudeurs, mais n'a aucun exemple étiqueté. Quelle méthode proposes-tu ?</p></li></ol>
+<p><em>Réponses : 1. Les distances seront dominées par le revenu, l'âge ne comptera presque pas : les groupes seront juste des tranches de revenu. 2. k = 4, au coude, puis tu vérifies que les 4 groupes ont un sens pour le métier. 3. Une détection d'anomalies (forêt d'isolement) sur le comportement des cartes (nombre d'appels, de destinataires, de recharges…). Les cas signalés seront vérifiés par des humains, et ces vérifications donneront peu à peu des étiquettes pour un futur modèle supervisé.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tous tes modèles travaillent sur des tableaux où un humain a choisi les colonnes. Mais une photo, c'est des millions de pixels, et aucune colonne « contient un chat ». Comment un modèle peut-il apprendre lui-même ce qu'il faut regarder ?</p></aside>

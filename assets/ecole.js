@@ -138,8 +138,21 @@
       }
     });
     // Commentaires « ! » des commandes Cisco en couleur discrète.
-    article.querySelectorAll('pre.cli code').forEach(c => {
+    article.querySelectorAll('pre.cli:not(.py) code').forEach(c => {
       c.innerHTML = c.innerHTML.split('\n').map(l => /^\s*!/.test(l) ? `<span class="cm">${l}</span>` : l).join('\n');
+    });
+    // Commentaires « # » du code Python (hors des chaînes de caractères) en couleur discrète.
+    article.querySelectorAll('pre.cli.py code').forEach(c => {
+      c.innerHTML = c.innerHTML.split('\n').map(l => {
+        let q = null;
+        for (let i = 0; i < l.length; i++) {
+          const ch = l[i];
+          if (q) { if (ch === q) q = null; }
+          else if (ch === '"' || ch === "'") q = ch;
+          else if (ch === '#') return l.slice(0, i) + `<span class="cm">${l.slice(i)}</span>`;
+        }
+        return l;
+      }).join('\n');
     });
   }
 

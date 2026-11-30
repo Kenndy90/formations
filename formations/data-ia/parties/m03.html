@@ -1,0 +1,70 @@
+<p><strong>Ce module t'apprend à rendre des données fiables avant de les analyser. C'est l'étape la plus longue d'un projet, et celle qui décide de sa qualité.</strong></p>
+<p>Avant de cuire le riz, ta mère le verse sur un plateau et enlève les petits cailloux. Personne ne cuit le riz avec les cailloux, même le meilleur cuisinier. <strong>Le riz, ce sont tes données. Les cailloux, ce sont les erreurs.</strong> Les informaticiens le disent en anglais : <em>garbage in, garbage out</em>. Des déchets à l'entrée donnent des déchets à la sortie.</p>
+<p>Voici le fichier clients que t'envoie une boutique. Tape-le, on va le trier.</p>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+
+clients = pd.DataFrame({
+    "id":      [1, 2, 3, 3, 4, 5, 6, 7],
+    "ville":   ["Abidjan", "abidjan ", "Bouaké", "Bouaké", "ABJ", None, "Yamoussoukro", "Bouake"],
+    "age":     [34, 29, None, None, 41, 250, 38, 22],
+    "achats":  ["15 000", "8 500", "12 000", "12 000", "-3 000", "9 000", None, "11 500"],
+    "inscrit": ["2024-03-01", "01/04/2024", "2024-05-12", "2024-05-12", "2024-06-30", "2024-07-02", "2024-07-15", "2024-08-01"],
+})</code></pre>
+<p><strong>Problème : des cases sont vides.</strong> L'âge du client 3 manque, la ville du client 5 aussi. Une moyenne calculée sur des trous est fausse, et la plupart des modèles refusent de s'entraîner. pandas marque une case vide par <code>NaN</code> (<em>Not a Number</em>) ou <code>None</code>. <strong>C'est une valeur manquante.</strong> Tu as trois choix :</p>
+<ul><li><p><strong>Supprimer</strong> la ligne (<code>dropna</code>) : seulement si elles sont très peu nombreuses et manquent au hasard.</p></li><li><p><strong>Remplir</strong> la case avec une valeur plausible : la médiane pour un nombre, la valeur la plus fréquente pour une catégorie. <strong>C'est l'imputation.</strong></p></li><li><p><strong>Garder l'information « c'était vide »</strong> dans une colonne à part. Souvent, le fait même qu'une case soit vide dit quelque chose : un client qui refuse de donner son revenu n'est pas un client comme les autres.</p></li></ul>
+<p><strong>Problème : le client 3 apparaît deux fois.</strong> Il comptera double dans chaque total. <strong>Alors tu repères les lignes identiques et tu n'en gardes qu'une.</strong> <strong>C'est le dédoublonnage</strong>, <code>drop_duplicates</code>.</p>
+<p><strong>Problème : « Abidjan », « abidjan  » et « ABJ » sont la même ville.</strong> Pour l'ordinateur, ce sont trois villes différentes. <strong>Alors tu ramènes chaque valeur à une forme unique</strong> : tu enlèves les espaces, tu mets en minuscules, tu enlèves les accents, puis tu remplaces les abréviations grâce à une table de correspondance. <strong>C'est la normalisation des catégories.</strong></p>
+<p><strong>Problème : la colonne <code>achats</code> contient du texte.</strong> « 15 000 » avec un espace n'est pas un nombre : impossible d'en faire la somme. Et les dates sont écrites de deux façons. <strong>Alors tu convertis chaque colonne dans son vrai type</strong> : tu enlèves les espaces puis tu transformes en nombre ; tu lis les dates en précisant leur format, car « 01/04/2024 » est le 1<sup>er</sup> avril en France et le 4 janvier aux États-Unis. <strong>C'est la conversion de types.</strong> Une valeur impossible à convertir devient <code>NaN</code>, et tu la traites comme une valeur manquante.</p>
+<p><strong>Problème : un client a 250 ans, un autre a des achats négatifs.</strong> Ce sont des erreurs de saisie. Mais attention : un client qui achète pour 2 millions n'est pas forcément une erreur, c'est peut-être ton meilleur client. Une valeur très éloignée des autres, <strong>c'est une valeur aberrante</strong> (<em>outlier</em>). Pour la repérer sans deviner, on mesure l'écart entre le premier quart et le dernier quart des valeurs : <strong>c'est l'écart interquartile</strong> (IQR). Tout ce qui sort de plus d'une fois et demie cet écart est suspect. Ensuite, tu décides : erreur impossible → tu corriges ou tu vides ; vrai extrême → tu gardes.</p>
+<figure class="anim" data-anim="aberrante"></figure>
+<pre class="cli py"><code># 1. Doublons
+clients = clients.drop_duplicates()
+
+# 2. Catégories : une seule écriture par ville
+import unicodedata
+def propre(txt):
+    if pd.isna(txt):
+        return txt
+    txt = txt.strip().lower()
+    txt = unicodedata.normalize("NFKD", txt).encode("ascii", "ignore").decode()  # enlève les accents
+    return {"abj": "abidjan"}.get(txt, txt)
+clients["ville"] = clients["ville"].apply(propre)
+
+# 3. Types : texte -> nombre, texte -> date
+clients["achats"] = pd.to_numeric(clients["achats"].str.replace(" ", ""), errors="coerce")
+iso = pd.to_datetime(clients["inscrit"], format="%Y-%m-%d", errors="coerce")      # 2024-03-01
+fr = pd.to_datetime(clients["inscrit"], format="%d/%m/%Y", errors="coerce")       # 01/04/2024
+clients["inscrit"] = iso.fillna(fr)          # chaque écriture est lue avec sa propre règle
+
+# 4. Valeurs impossibles -> manquantes
+clients.loc[(clients["age"] < 0) | (clients["age"] > 110), "age"] = np.nan
+clients.loc[clients["achats"] < 0, "achats"] = np.nan
+
+# 5. Valeurs manquantes : on garde la trace, puis on remplit
+clients["age_manquant"] = clients["age"].isna()
+clients["age"] = clients["age"].fillna(clients["age"].median())
+clients["achats"] = clients["achats"].fillna(clients["achats"].median())
+clients["ville"] = clients["ville"].fillna("inconnue")
+
+print(clients.isna().sum())     # il ne doit plus rien manquer
+print(clients)</code></pre>
+<p><strong>Problème : les modèles ne comprennent que des nombres.</strong> « abidjan » ou « bouake », ça ne se multiplie pas. Si tu codes Abidjan = 1, Bouaké = 2, Yamoussoukro = 3, le modèle croit que Yamoussoukro vaut trois fois Abidjan. <strong>Alors tu crées une colonne par ville, qui vaut 1 si le client y habite et 0 sinon.</strong> <strong>C'est l'encodage <em>one-hot</em></strong>. Quand les catégories ont un vrai ordre (petit &lt; moyen &lt; grand), tu peux garder des numéros : <strong>c'est l'encodage ordinal</strong>.</p>
+<p><strong>Problème : l'âge va de 20 à 60, les achats de 8 000 à 15 000.</strong> Beaucoup de modèles comparent des distances : pour eux, 1 000 FCFA d'écart pèsent bien plus que 30 ans d'écart, juste à cause de l'unité. <strong>Alors tu remets toutes les colonnes numériques à la même échelle</strong> : tu retires la moyenne et tu divises par l'écart-type (on verra ce mot au module 4). Chaque colonne tourne alors autour de 0, avec des valeurs entre environ −3 et 3. <strong>C'est la standardisation.</strong> Ramener chaque colonne entre 0 et 1, <strong>c'est la normalisation min-max</strong>.</p>
+<pre class="cli py"><code>pd.get_dummies(clients, columns=["ville"])   # one-hot : ville_abidjan, ville_bouake, …
+
+from sklearn.preprocessing import StandardScaler
+echelle = StandardScaler()
+clients[["age_std", "achats_std"]] = echelle.fit_transform(clients[["age", "achats"]])
+clients[["age_std", "achats_std"]].describe().round(2)   # moyenne 0, écart-type 1</code></pre>
+<p>Bravo, ton riz est trié.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as rempli les âges manquants avec la médiane de <em>tout</em> le fichier. Mais plus tard, tu vas cacher une partie des clients pour tester ton modèle. Si la médiane a été calculée avec eux, le test a déjà « vu » ces clients. Est-ce grave ?</p></aside>
+<h3>À retenir : la fuite de données</h3>
+<p>Oui, c'est grave. Toute information qui vient des données de test et qui se glisse dans l'entraînement rend le test trop optimiste. <strong>C'est une fuite de données</strong> (<em>data leakage</em>). Le modèle a l'air excellent dans ton carnet, puis déçoit en vrai. La règle :</p>
+<aside class="encadre repere"><p><strong>Sépare d'abord, nettoie ensuite.</strong> Les nettoyages qui ne regardent qu'une ligne à la fois (corriger une faute de frappe, convertir un type, supprimer un doublon) peuvent se faire avant. Ceux qui calculent quelque chose sur toute la colonne (médiane d'imputation, moyenne de standardisation, liste des catégories du one-hot) s'apprennent <strong>uniquement sur les données d'entraînement</strong>, puis s'appliquent telles quelles au test. Au module 8, un outil de scikit-learn, le <code>Pipeline</code>, fera ça automatiquement.</p></aside>
+<div class="table-wrap"><table><tr><th><p>Défaut</p></th><th><p>Comment le voir</p></th><th><p>Comment le traiter</p></th></tr><tr><td><p>Valeurs manquantes</p></td><td><p><code>df.isna().sum()</code></p></td><td><p><code>dropna</code>, <code>fillna</code> (médiane, mode), colonne indicatrice</p></td></tr><tr><td><p>Doublons</p></td><td><p><code>df.duplicated().sum()</code></p></td><td><p><code>drop_duplicates()</code></p></td></tr><tr><td><p>Catégories mal écrites</p></td><td><p><code>df["col"].value_counts()</code></p></td><td><p><code>str.strip().str.lower()</code>, table de correspondance</p></td></tr><tr><td><p>Mauvais type</p></td><td><p><code>df.info()</code></p></td><td><p><code>pd.to_numeric</code>, <code>pd.to_datetime</code>, <code>astype</code></p></td></tr><tr><td><p>Valeurs aberrantes</p></td><td><p><code>describe()</code>, boîte à moustaches, règle IQR</p></td><td><p>Erreur → corriger ou vider ; vrai extrême → garder</p></td></tr><tr><td><p>Catégories pour un modèle</p></td><td><p>colonnes <code>object</code></p></td><td><p>One-hot ou ordinal</p></td></tr><tr><td><p>Échelles différentes</p></td><td><p><code>describe()</code></p></td><td><p><code>StandardScaler</code>, <code>MinMaxScaler</code></p></td></tr></table></div>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais les défauts et leurs remèdes. Sauras-tu choisir le bon remède devant un cas réel ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Dans un fichier de 50 000 clients, la colonne « revenu » est vide pour 40 % des lignes. Pourquoi supprimer ces lignes est une mauvaise idée, et que fais-tu à la place ?</p></li><li><p>Une colonne « taille de t-shirt » vaut S, M, L ou XL. One-hot ou ordinal ?</p></li><li><p>Ton collègue standardise toutes les colonnes, puis sépare les données en entraînement et test. Qu'est-ce qui ne va pas ?</p></li></ol>
+<p><em>Réponses : 1. Tu perdrais 20 000 clients, et sans doute pas au hasard (ceux qui ne déclarent pas leur revenu se ressemblent). Remplis avec la médiane et ajoute une colonne « revenu_manquant ». 2. Ordinal : les tailles ont un ordre naturel, S &lt; M &lt; L &lt; XL. 3. C'est une fuite de données : la moyenne et l'écart-type ont été calculés avec les lignes de test. Il faut séparer d'abord, apprendre la standardisation sur l'entraînement, puis l'appliquer au test.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tes données sont propres. Mais 50 000 lignes propres restent illisibles. Comment résumer tout un tableau en quelques nombres et quelques images, sans se faire piéger ?</p></aside>

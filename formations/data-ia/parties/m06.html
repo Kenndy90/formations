@@ -1,0 +1,58 @@
+<p><strong>Ce module construit ton premier vrai modèle prédictif, la régression linéaire, et le moteur qui fait apprendre presque tous les modèles modernes : la descente de gradient.</strong></p>
+<p>Un agent immobilier de Cocody a noté la surface et le prix de vente de vingt appartements. Il les place sur une feuille : surface en horizontal, prix en vertical. Les points montent, un peu en désordre. Il pose une règle sur la feuille et trace un trait qui passe au milieu. <strong>Le trait, c'est ton modèle. Les points, ce sont les exemples d'entraînement.</strong></p>
+<p><strong>Problème : chacun trace son trait un peu à sa façon.</strong> Il faut une écriture précise. <strong>Alors tu écris le trait comme une formule</strong> : prix = a × surface + b. <code>a</code> est la pente (combien de FCFA en plus par m²), <code>b</code> est l'ordonnée à l'origine (le prix « de départ »). Ces deux nombres que le modèle doit trouver, <strong>ce sont les paramètres</strong>, et le modèle tout entier, <strong>c'est la régression linéaire</strong>.</p>
+<p><strong>Problème : de deux traits, lequel est le meilleur ?</strong> À l'œil, impossible de trancher. <strong>Alors pour chaque appartement, tu mesures l'écart entre son vrai prix et le prix donné par le trait.</strong> Cet écart, <strong>c'est le résidu</strong>, ou l'erreur. Tu élèves chaque erreur au carré (pour que les erreurs en dessous ne compensent pas celles au-dessus, et pour punir fort les grosses erreurs), puis tu fais la moyenne. <strong>C'est l'erreur quadratique moyenne</strong>, la <strong>MSE</strong> (<em>Mean Squared Error</em>). Le meilleur trait est celui qui a la plus petite MSE. Cette mesure que le modèle cherche à rendre la plus petite possible, <strong>c'est la fonction de coût</strong> (ou fonction de perte).</p>
+<figure class="anim" data-anim="droite"></figure>
+<p><strong>Problème : essayer tous les traits possibles prendrait une éternité.</strong> <strong>Alors tu utilises une formule qui donne directement le trait de plus petite MSE.</strong> <strong>C'est la méthode des moindres carrés</strong>, inventée il y a plus de deux siècles pour calculer la trajectoire des planètes. Pour une seule variable : a = covariance(surface, prix) / variance(surface), puis b = prix moyen − a × surface moyenne.</p>
+<p><strong>Problème : le prix ne dépend pas que de la surface.</strong> Le quartier, l'étage, la présence d'un groupe électrogène comptent aussi. <strong>Alors tu donnes un coefficient à chaque variable</strong> : prix = a₁ × surface + a₂ × étage + a₃ × groupe + … + b. <strong>C'est la régression linéaire multiple.</strong> Chaque coefficient se lit comme une phrase : « à étage et équipement égaux, chaque m² de plus ajoute a₁ FCFA ». C'est la grande force de ce modèle : <strong>on peut l'expliquer</strong> à un client ou à un juge.</p>
+<p><strong>Problème : avec des millions de données et de paramètres, la formule devient trop lourde à calculer.</strong> Et pour la plupart des autres modèles, il n'existe même pas de formule. <strong>Alors tu pars d'un trait au hasard et tu l'améliores pas à pas.</strong> À chaque pas, tu regardes dans quel sens il faut tourner et déplacer le trait pour que l'erreur baisse, et tu fais un petit pas dans ce sens. Imagine-toi dans le brouillard sur une colline : tu sens avec tes pieds où ça descend, et tu avances. La direction de plus forte montée s'appelle <strong>le gradient</strong> ; on fait donc un pas dans le sens opposé. <strong>C'est la descente de gradient.</strong> La taille du pas, <strong>c'est le taux d'apprentissage</strong> (<em>learning rate</em>).</p>
+<figure class="anim" data-anim="gradient"></figure>
+<aside class="encadre repere"><p>Le taux d'apprentissage est le réglage le plus important de la descente de gradient. <strong>Trop petit</strong> : tu avances à pas de fourmi, l'apprentissage dure des heures. <strong>Trop grand</strong> : tu sautes par-dessus la vallée, l'erreur rebondit ou explose. Les réseaux de neurones du module 11 apprennent exactement comme ça, avec des milliards de paramètres au lieu de deux.</p></aside>
+<p><strong>Problème : la MSE est en « FCFA au carré », personne ne comprend.</strong> <strong>Alors tu prends sa racine</strong> : c'est une erreur typique en FCFA. <strong>C'est la RMSE.</strong> Si tu préfères l'erreur moyenne sans carré, moins sensible aux grosses erreurs, <strong>c'est la MAE</strong> (<em>Mean Absolute Error</em>). Et pour dire « mon modèle explique 85 % des variations de prix », <strong>c'est le R²</strong> (coefficient de détermination) : 1 = parfait, 0 = pas mieux que prédire toujours la moyenne.</p>
+<p>Bravo, tu viens de construire un estimateur immobilier.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Comment écrire tout ça en code, sans recalculer les formules à la main ?</p></aside>
+<h3>À retenir : la régression en code</h3>
+<p>scikit-learn utilise la même grammaire pour tous ses modèles. Apprends-la une fois, elle te servira jusqu'au module 10 : <strong>créer</strong> le modèle, l'<strong>entraîner</strong> avec <code>fit(X, y)</code>, <strong>prédire</strong> avec <code>predict(X)</code>.</p>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+# 500 appartements fictifs à Cocody (prix en millions de FCFA)
+rng = np.random.default_rng(3)
+n = 500
+apparts = pd.DataFrame({
+    "surface": rng.uniform(40, 200, n).round(),
+    "etage": rng.integers(0, 8, n),
+    "groupe_electrogene": rng.integers(0, 2, n),
+})
+apparts["prix"] = (0.45 * apparts["surface"] + 1.2 * apparts["etage"]
+                   + 6 * apparts["groupe_electrogene"] + 10 + rng.normal(0, 8, n)).round(1)
+
+X = apparts[["surface", "etage", "groupe_electrogene"]]   # les variables explicatives
+y = apparts["prix"]                                        # la cible
+
+# On cache 20 % des appartements pour le test (module 1)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)
+
+modele = LinearRegression()          # 1. créer
+modele.fit(X_train, y_train)         # 2. entraîner
+prev = modele.predict(X_test)        # 3. prédire
+
+print("Coefficients :", dict(zip(X.columns, modele.coef_.round(2))))
+print("Ordonnée à l'origine :", round(modele.intercept_, 2))
+print("MAE  :", round(mean_absolute_error(y_test, prev), 2), "millions")
+print("RMSE :", round(mean_squared_error(y_test, prev) ** 0.5, 2), "millions")
+print("R²   :", round(r2_score(y_test, prev), 3))
+
+# Prédire un nouvel appartement : 120 m², 3e étage, avec groupe
+nouveau = pd.DataFrame({"surface": [120], "etage": [3], "groupe_electrogene": [1]})
+print("Prix estimé :", modele.predict(nouveau).round(1), "millions de FCFA")</code></pre>
+<p>Les coefficients trouvés sont proches de ceux qui ont servi à fabriquer les données (0,45 ; 1,2 ; 6) : le modèle a bien retrouvé la règle cachée, malgré le bruit.</p>
+<aside class="encadre repere"><p>La régression linéaire suppose que chaque variable agit en ligne droite et que les effets s'additionnent. Si le prix monte de plus en plus vite avec la surface, ou si le groupe électrogène compte plus dans les grands appartements, elle se trompe. Toujours tracer les résidus contre les prédictions : s'ils dessinent une forme (une courbe, un entonnoir), le modèle rate quelque chose. Et deux variables très corrélées entre elles (surface et nombre de pièces) rendent les coefficients instables : leur lecture devient trompeuse.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais entraîner et mesurer. Sauras-tu lire les résultats ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Un modèle donne prix = 0,45 × surface + 10 (en millions). Combien vaut un appartement de 80 m² ? Que signifie 0,45 ?</p></li><li><p>Ton modèle a un R² de 0,02. Que fais-tu de ce modèle ?</p></li><li><p>Pendant une descente de gradient, l'erreur passe de 120 à 340, puis 2 900, puis 81 000. Quel réglage changer, et dans quel sens ?</p></li></ol>
+<p><em>Réponses : 1. 0,45 × 80 + 10 = 46 millions de FCFA. Chaque m² de plus ajoute 0,45 million, soit 450 000 FCFA. 2. Il n'explique presque rien : il ne fait pas mieux que prédire toujours le prix moyen. Il manque des variables importantes, ou le lien n'est pas linéaire. 3. Le taux d'apprentissage est trop grand : chaque pas saute par-dessus la vallée. Il faut le diminuer.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Ici, on devinait un nombre. Mais beaucoup de questions se répondent par oui ou non : ce SMS est-il une arnaque ? Ce client va-t-il partir ? Un trait droit qui sort 0,3 ou 1,7, ça ne veut rien dire. Comment prédire une catégorie ?</p></aside>

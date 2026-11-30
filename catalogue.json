@@ -8,6 +8,7 @@
   ],
   "formations": [
     { "id": "reseaux", "statut": "disponible", "titre": "Réseaux et transmission de données", "accroche": "Si tu relies deux téléphones par un fil, t'as Internet. Enfin… presque." },
+    { "id": "data-ia", "statut": "disponible", "titre": "Data science et intelligence artificielle", "accroche": "Si tu notes tes ventes dans un cahier, t'as de la data science. Enfin… presque." },
     { "id": "python", "statut": "bientot", "titre": "Python", "accroche": "Programmer pas à pas, avec du code que tu fais tourner dans la page." },
     { "id": "bases-de-donnees", "statut": "bientot", "titre": "Bases de données", "accroche": "Ranger, relier et interroger des données avec SQL." }
   ]

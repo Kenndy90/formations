@@ -1,0 +1,109 @@
+<p><strong>Ce dernier module te donne ce qui manque pour passer de « je sais faire » à « on m'embauche » : les métiers, l'éthique et la loi, un mémo à garder sous la main et le glossaire de tout le cours.</strong></p>
+<h3>Les métiers de la donnée</h3>
+<p>Les intitulés varient d'une entreprise à l'autre, mais on retrouve partout cinq grands rôles. Ce cours te prépare directement aux deux premiers, et te donne les bases des trois autres.</p>
+<div class="table-wrap"><table><tr><th><p>Métier</p></th><th><p>Ce qu'il fait</p></th><th><p>Outils principaux</p></th><th><p>Modules clés</p></th></tr><tr><td><p><strong>Data analyst</strong></p></td><td><p>Répond aux questions du métier avec les données du passé : tableaux de bord, analyses, recommandations.</p></td><td><p>SQL, Excel, pandas, Power BI ou Tableau</p></td><td><p>2, 3, 4, 5</p></td></tr><tr><td><p><strong>Data scientist</strong></p></td><td><p>Construit et évalue des modèles qui prédisent ou recommandent ; conduit des tests A/B.</p></td><td><p>Python, pandas, scikit-learn, statistiques</p></td><td><p>Tous, surtout 5 à 10 et 13</p></td></tr><tr><td><p><strong>Data engineer</strong></p></td><td><p>Construit les tuyaux : collecter, stocker, transformer et livrer des données fiables.</p></td><td><p>SQL, Python, bases de données, Spark, Airflow, cloud</p></td><td><p>2, 3</p></td></tr><tr><td><p><strong>ML engineer / MLOps</strong></p></td><td><p>Met les modèles en service et les fait vivre : API, conteneurs, surveillance, réentraînement.</p></td><td><p>Python, Docker, API, MLflow, cloud</p></td><td><p>8, 13</p></td></tr><tr><td><p><strong>Ingénieur IA / LLM</strong></p></td><td><p>Construit des applications sur des modèles de langage : assistants, RAG, agents ; les évalue.</p></td><td><p>Python, API de LLM, bases vectorielles</p></td><td><p>11, 12</p></td></tr></table></div>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais les postes. Comment prouver que tu sais faire, sans expérience ?</p></aside>
+<h3>Se faire embaucher</h3>
+<ul><li><p><strong>Un portfolio de trois projets</strong>, publiés sur GitHub avec un carnet propre et un texte qui explique la question, la démarche, le résultat et ses limites. Un projet d'analyse (module 4), un projet de prédiction complet (module 13), un projet de texte ou d'IA générative (module 12). Prends des sujets locaux : prix de l'immobilier à Abidjan, prix des produits vivriers, données publiques de l'Institut national de la statistique. Ils te distinguent des milliers de portfolios sur le Titanic.</p></li><li><p><strong>Kaggle</strong> (kaggle.com) : des jeux de données gratuits, des concours et des carnets d'autres participants à lire. Lire le code des meilleurs est une formation en soi.</p></li><li><p><strong>SQL</strong> : presque tous les entretiens de data analyst et de data scientist comportent un exercice SQL. Entraîne-toi jusqu'à écrire jointures et regroupements sans hésiter.</p></li><li><p><strong>Savoir raconter</strong> : en entretien, on te demandera d'expliquer un projet à quelqu'un qui n'est pas du métier. Entraîne-toi à le faire en deux minutes, avec la question, le résultat en FCFA ou en temps gagné, et une limite honnête.</p></li></ul>
+<p>Les questions d'entretien qui reviennent le plus, et que ce cours te permet de traiter :</p>
+<ol><li><p>Quelle différence entre précision et rappel ? Donne un cas où chacune compte le plus. (Module 7)</p></li><li><p>Comment détectes-tu le surapprentissage, et comment le corriges-tu ? (Module 8)</p></li><li><p>Qu'est-ce qu'une fuite de données ? Donne un exemple. (Modules 3 et 8)</p></li><li><p>Pourquoi l'exactitude est-elle trompeuse sur des classes déséquilibrées ? (Module 7)</p></li><li><p>Explique la différence entre forêt aléatoire et gradient boosting. (Module 9)</p></li><li><p>Que signifie une p-valeur de 0,03 ? (Module 5)</p></li><li><p>Comment choisirais-tu le nombre de groupes d'un k-means ? (Module 10)</p></li><li><p>Qu'est-ce qu'un RAG, et quand le préférer au fine-tuning ? (Module 12)</p></li></ol>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Un modèle qui décide d'un crédit, d'une embauche ou d'un soin touche la vie des gens. Quelles règles faut-il respecter ?</p></aside>
+<h3>L'éthique et la loi</h3>
+<p><strong>Un modèle apprend les injustices du passé.</strong> Si une entreprise a surtout embauché des hommes pendant dix ans, un modèle entraîné sur ses embauches apprendra à préférer les CV d'hommes, même si on lui retire la colonne « sexe » : il retrouvera l'information dans d'autres colonnes (le prénom, certaines écoles, certains sports). <strong>C'est le biais algorithmique.</strong> Pour le repérer, on mesure la performance et les décisions du modèle <strong>séparément pour chaque groupe</strong> (femmes et hommes, régions, tranches d'âge), et on corrige si les écarts ne se justifient pas.</p>
+<p><strong>Les données personnelles sont protégées par la loi.</strong> En Côte d'Ivoire, c'est la loi n° 2013-450 relative à la protection des données à caractère personnel, contrôlée par l'ARTCI. En Europe, c'est le RGPD. Elles disent la même chose pour l'essentiel :</p>
+<ul><li><p><strong>Une finalité précise</strong> : on collecte pour un but annoncé, et on n'utilise pas les données pour autre chose sans base légale.</p></li><li><p><strong>Le minimum nécessaire</strong> : on ne garde que les colonnes utiles, et pas plus longtemps que nécessaire.</p></li><li><p><strong>La sécurité</strong> : accès limités, et des données pseudonymisées (le nom remplacé par un identifiant) dès que possible.</p></li><li><p><strong>Les droits des personnes</strong> : être informées, accéder à leurs données, les faire corriger ou effacer.</p></li><li><p><strong>Les données sensibles</strong> (santé, religion, opinions, origine ethnique, biométrie) ont des règles encore plus strictes.</p></li></ul>
+<p>L'Union européenne a aussi adopté en 2024 un règlement sur l'intelligence artificielle, l'<strong>AI Act</strong>, qui classe les usages par niveau de risque : certains sont interdits (la notation sociale des citoyens), d'autres, dits « à haut risque » (crédit, recrutement, santé, éducation), exigent documentation, contrôle humain et tests de biais. Il s'applique à toute entreprise qui vend ou utilise de l'IA en Europe, y compris depuis l'Afrique.</p>
+<aside class="encadre repere"><p>Avant de mettre un modèle en service, pose-toi cinq questions. Ai-je le droit d'utiliser ces données pour ce but ? Le modèle traite-t-il les groupes de façon équitable ? Peut-on expliquer une décision à la personne concernée ? Un humain peut-il corriger une décision ? Que se passe-t-il quand le modèle se trompe, et qui en paie le prix ?</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as tout vu. Il te faut maintenant une page à garder sous la main.</p></aside>
+<h3>Le mémo</h3>
+<p><strong>La grammaire scikit-learn</strong></p>
+<pre class="cli py nocheck"><code>modele = Modele(hyperparametres)          # créer
+modele.fit(X_train, y_train)              # entraîner (supervisé) — ou fit(X) en non supervisé
+modele.predict(X_test)                    # prédire une valeur ou une classe
+modele.predict_proba(X_test)[:, 1]        # probabilité de la classe 1
+transformateur.fit_transform(X_train)     # apprendre ET appliquer (sur l'entraînement)
+transformateur.transform(X_test)          # appliquer seulement (sur le test)</code></pre>
+<p><strong>pandas en dix lignes</strong></p>
+<pre class="cli py nocheck"><code>df = pd.read_csv("f.csv")                 # lire
+df.head(); df.info(); df.describe()       # premier coup d'œil
+df.isna().sum(); df.duplicated().sum()    # trous et doublons
+df[df["x"] > 10]                          # filtrer
+df["z"] = df["x"] * df["y"]               # nouvelle colonne
+df.groupby("g")["x"].agg(["mean", "sum"]) # regrouper
+df.merge(autre, on="cle", how="left")     # joindre
+df.sort_values("x", ascending=False)      # trier
+df["c"].value_counts()                    # compter les catégories
+df.pivot_table(index="a", columns="b", values="x", aggfunc="sum")   # tableau croisé</code></pre>
+<div class="table-wrap"><table><tr><th><p>Mesure</p></th><th><p>Formule ou sens</p></th><th><p>Pour</p></th></tr><tr><td><p>MAE</p></td><td><p>moyenne des |erreurs|</p></td><td><p>Régression, erreur typique lisible</p></td></tr><tr><td><p>RMSE</p></td><td><p>√ moyenne des erreurs²</p></td><td><p>Régression, punit les grosses erreurs</p></td></tr><tr><td><p>R²</p></td><td><p>part de variation expliquée (1 = parfait, 0 = comme la moyenne)</p></td><td><p>Régression</p></td></tr><tr><td><p>Exactitude</p></td><td><p>(VP + VN) / total</p></td><td><p>Classes équilibrées seulement</p></td></tr><tr><td><p>Précision</p></td><td><p>VP / (VP + FP)</p></td><td><p>Quand les fausses alertes coûtent cher</p></td></tr><tr><td><p>Rappel</p></td><td><p>VP / (VP + FN)</p></td><td><p>Quand rater un cas coûte cher</p></td></tr><tr><td><p>F1</p></td><td><p>2 × P × R / (P + R)</p></td><td><p>Compromis précision-rappel</p></td></tr><tr><td><p>AUC</p></td><td><p>aire sous la courbe ROC (0,5 = hasard, 1 = parfait)</p></td><td><p>Comparer des classifieurs sans choisir de seuil</p></td></tr><tr><td><p>Silhouette</p></td><td><p>de −1 à 1, groupes bien séparés si haut</p></td><td><p>Clustering</p></td></tr></table></div>
+<div class="table-wrap"><table><tr><th><p>Symptôme</p></th><th><p>Diagnostic</p></th><th><p>Remède</p></th></tr><tr><td><p>Entraînement bon, test mauvais</p></td><td><p>Surapprentissage</p></td><td><p>Régulariser, simplifier, plus de données</p></td></tr><tr><td><p>Entraînement et test mauvais</p></td><td><p>Sous-apprentissage</p></td><td><p>Modèle plus souple, meilleures variables</p></td></tr><tr><td><p>Score de test trop beau pour être vrai</p></td><td><p>Fuite de données</p></td><td><p>Chercher les variables « du futur », utiliser un Pipeline</p></td></tr><tr><td><p>Exactitude haute, rappel nul</p></td><td><p>Classes déséquilibrées</p></td><td><p><code>class_weight</code>, seuil, autre mesure</p></td></tr><tr><td><p>Scores de validation croisée très dispersés</p></td><td><p>Résultat instable</p></td><td><p>Plus de données, découpage stratifié</p></td></tr><tr><td><p>Performance qui baisse en service</p></td><td><p>Dérive</p></td><td><p>Surveiller, réentraîner sur données récentes</p></td></tr><tr><td><p>Erreur qui explose pendant l'entraînement</p></td><td><p>Taux d'apprentissage trop grand</p></td><td><p>Le diviser par 10</p></td></tr></table></div>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Il te reste à avoir tous les mots du cours au même endroit.</p></aside>
+<h3>Le glossaire</h3>
+<div class="table-wrap"><table><tr><th><p>Terme</p></th><th><p>Définition</p></th><th><p>Module</p></th></tr>
+<tr><td><p>ACP (PCA)</p></td><td><p>Réduction de dimension qui garde les directions où les données varient le plus.</p></td><td><p>10</p></td></tr>
+<tr><td><p>Agent</p></td><td><p>LLM qui enchaîne des étapes et appelle des outils pour atteindre un but.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Apprentissage par transfert</p></td><td><p>Réutiliser un réseau pré-entraîné et n'en réentraîner que la fin.</p></td><td><p>11</p></td></tr>
+<tr><td><p>Apprentissage supervisé / non supervisé</p></td><td><p>Avec / sans la bonne réponse dans les exemples.</p></td><td><p>1</p></td></tr>
+<tr><td><p>Arbre de décision</p></td><td><p>Modèle en suite de questions oui/non.</p></td><td><p>9</p></td></tr>
+<tr><td><p>Attention</p></td><td><p>Mécanisme où chaque token pondère l'information des autres tokens.</p></td><td><p>12</p></td></tr>
+<tr><td><p>AUC</p></td><td><p>Aire sous la courbe ROC.</p></td><td><p>7</p></td></tr>
+<tr><td><p>Bagging</p></td><td><p>Faire voter des modèles entraînés sur des tirages au hasard des données.</p></td><td><p>9</p></td></tr>
+<tr><td><p>Biais (d'un modèle)</p></td><td><p>Erreur due à un modèle trop rigide. Aussi : le terme constant d'un neurone.</p></td><td><p>8, 11</p></td></tr>
+<tr><td><p>Biais algorithmique</p></td><td><p>Traitement injuste d'un groupe, souvent appris dans des données historiques.</p></td><td><p>14</p></td></tr>
+<tr><td><p>Boosting (gradient boosting)</p></td><td><p>Arbres construits l'un après l'autre, chacun corrigeant les erreurs des précédents.</p></td><td><p>9</p></td></tr>
+<tr><td><p>Cible (y)</p></td><td><p>Ce que le modèle doit prédire.</p></td><td><p>1</p></td></tr>
+<tr><td><p>Classification</p></td><td><p>Prédire une catégorie.</p></td><td><p>1, 7</p></td></tr>
+<tr><td><p>Clustering</p></td><td><p>Regrouper des observations semblables sans étiquettes.</p></td><td><p>10</p></td></tr>
+<tr><td><p>CNN</p></td><td><p>Réseau convolutif, qui fait glisser de petits filtres sur une image.</p></td><td><p>11</p></td></tr>
+<tr><td><p>Corrélation (r)</p></td><td><p>Force du lien en ligne droite entre deux variables, de −1 à 1.</p></td><td><p>4</p></td></tr>
+<tr><td><p>CSV</p></td><td><p>Fichier texte de tableau, valeurs séparées par des virgules ou points-virgules.</p></td><td><p>2</p></td></tr>
+<tr><td><p>DataFrame</p></td><td><p>Tableau de données de pandas.</p></td><td><p>2</p></td></tr>
+<tr><td><p>Deep learning</p></td><td><p>Apprentissage avec des réseaux de neurones à nombreuses couches.</p></td><td><p>11</p></td></tr>
+<tr><td><p>Dérive (drift)</p></td><td><p>Changement des données dans le temps qui dégrade un modèle en service.</p></td><td><p>13</p></td></tr>
+<tr><td><p>Descente de gradient</p></td><td><p>Améliorer les paramètres pas à pas dans le sens où l'erreur baisse.</p></td><td><p>6</p></td></tr>
+<tr><td><p>Distribution</p></td><td><p>Forme de la répartition des valeurs d'une variable.</p></td><td><p>4</p></td></tr>
+<tr><td><p>Dropout</p></td><td><p>Éteindre des neurones au hasard pendant l'entraînement pour limiter le surapprentissage.</p></td><td><p>11</p></td></tr>
+<tr><td><p>Embedding</p></td><td><p>Liste de nombres qui représente un mot, un produit ou une image, proche pour des sens proches.</p></td><td><p>11, 12</p></td></tr>
+<tr><td><p>Époque (epoch)</p></td><td><p>Un passage complet sur toutes les données d'entraînement.</p></td><td><p>11</p></td></tr>
+<tr><td><p>Écart-type (σ)</p></td><td><p>Mesure de l'étalement des valeurs autour de la moyenne.</p></td><td><p>4</p></td></tr>
+<tr><td><p>Erreur standard</p></td><td><p>Écart-type d'une estimation : σ / √n pour une moyenne.</p></td><td><p>5</p></td></tr>
+<tr><td><p>Fine-tuning</p></td><td><p>Réentraîner un modèle déjà entraîné sur des exemples propres à une tâche.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Fonction d'activation</p></td><td><p>Pli non linéaire à la sortie d'un neurone (ReLU, sigmoïde, softmax).</p></td><td><p>11</p></td></tr>
+<tr><td><p>Fonction de coût</p></td><td><p>Mesure d'erreur que l'entraînement cherche à minimiser.</p></td><td><p>6</p></td></tr>
+<tr><td><p>Forêt aléatoire</p></td><td><p>Vote de nombreux arbres entraînés sur des tirages au hasard.</p></td><td><p>9</p></td></tr>
+<tr><td><p>Fuite de données</p></td><td><p>Information du test ou du futur qui se glisse dans l'entraînement.</p></td><td><p>3, 8</p></td></tr>
+<tr><td><p>Gini (impureté de)</p></td><td><p>Mesure du mélange des classes dans un groupe ; 0 si pur.</p></td><td><p>9</p></td></tr>
+<tr><td><p>Hallucination</p></td><td><p>Affirmation fausse produite avec assurance par un LLM.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Hyperparamètre</p></td><td><p>Réglage choisi avant l'entraînement (profondeur, k, taux d'apprentissage).</p></td><td><p>8</p></td></tr>
+<tr><td><p>Imputation</p></td><td><p>Remplir les valeurs manquantes par une valeur plausible.</p></td><td><p>3</p></td></tr>
+<tr><td><p>Intervalle de confiance</p></td><td><p>Fourchette qui contient la vraie valeur dans 95 % des répétitions.</p></td><td><p>5</p></td></tr>
+<tr><td><p>IQR</p></td><td><p>Écart interquartile, Q3 − Q1 ; sert à repérer les valeurs aberrantes.</p></td><td><p>3, 4</p></td></tr>
+<tr><td><p>k-means</p></td><td><p>Clustering par centres qui se déplacent jusqu'à se stabiliser.</p></td><td><p>10</p></td></tr>
+<tr><td><p>k-NN</p></td><td><p>Prédire à partir des k exemples les plus proches.</p></td><td><p>9</p></td></tr>
+<tr><td><p>LLM</p></td><td><p>Grand modèle de langage, un Transformer pré-entraîné sur d'énormes quantités de texte.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Matrice de confusion</p></td><td><p>Tableau VP, FP, FN, VN d'un classifieur.</p></td><td><p>7</p></td></tr>
+<tr><td><p>Médiane</p></td><td><p>Valeur du milieu des valeurs rangées ; robuste aux extrêmes.</p></td><td><p>4</p></td></tr>
+<tr><td><p>MLOps</p></td><td><p>Pratiques pour déployer, surveiller et réentraîner les modèles.</p></td><td><p>13</p></td></tr>
+<tr><td><p>One-hot</p></td><td><p>Une colonne 0/1 par catégorie.</p></td><td><p>3</p></td></tr>
+<tr><td><p>p-valeur</p></td><td><p>Probabilité d'un écart au moins aussi grand si l'hypothèse nulle était vraie.</p></td><td><p>5</p></td></tr>
+<tr><td><p>Paramètre</p></td><td><p>Nombre appris par le modèle (coefficient, poids).</p></td><td><p>6</p></td></tr>
+<tr><td><p>Pipeline</p></td><td><p>Chaîne préparation + modèle, qui évite les fuites.</p></td><td><p>8</p></td></tr>
+<tr><td><p>Précision / rappel</p></td><td><p>Justesse des alertes / part des cas attrapés.</p></td><td><p>7</p></td></tr>
+<tr><td><p>RAG</p></td><td><p>Chercher des passages dans ses documents et les donner au LLM avec la question.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Régression</p></td><td><p>Prédire un nombre.</p></td><td><p>1, 6</p></td></tr>
+<tr><td><p>Régression logistique</p></td><td><p>Somme pondérée passée dans une sigmoïde : un classifieur.</p></td><td><p>7</p></td></tr>
+<tr><td><p>Régularisation</p></td><td><p>Pénalité sur la taille des coefficients (Ridge, Lasso).</p></td><td><p>8</p></td></tr>
+<tr><td><p>Rétropropagation</p></td><td><p>Calcul de la part de chaque poids dans l'erreur, de la sortie vers l'entrée.</p></td><td><p>11</p></td></tr>
+<tr><td><p>RLHF</p></td><td><p>Ajustement d'un LLM à partir de préférences humaines.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Seuil de décision</p></td><td><p>Probabilité au-dessus de laquelle on prédit la classe positive.</p></td><td><p>7</p></td></tr>
+<tr><td><p>Sigmoïde</p></td><td><p>Courbe en S qui transforme un score en probabilité.</p></td><td><p>7</p></td></tr>
+<tr><td><p>Standardisation</p></td><td><p>Ramener une colonne à moyenne 0 et écart-type 1.</p></td><td><p>3</p></td></tr>
+<tr><td><p>Surapprentissage / sous-apprentissage</p></td><td><p>Modèle trop collé aux exemples / trop rigide.</p></td><td><p>8</p></td></tr>
+<tr><td><p>Température</p></td><td><p>Réglage de l'audace d'un LLM dans le choix des mots.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Test A/B</p></td><td><p>Expérience où le hasard répartit deux versions entre les utilisateurs.</p></td><td><p>5</p></td></tr>
+<tr><td><p>Token</p></td><td><p>Morceau de texte que traite un modèle de langage.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Transformer</p></td><td><p>Architecture de réseau à couches d'attention, base des LLM.</p></td><td><p>12</p></td></tr>
+<tr><td><p>Validation croisée</p></td><td><p>Évaluer sur k découpages successifs et faire la moyenne.</p></td><td><p>8</p></td></tr>
+<tr><td><p>Variance (d'un modèle)</p></td><td><p>Sensibilité du modèle aux détails de l'échantillon d'entraînement.</p></td><td><p>8</p></td></tr>
+<tr><td><p>Variable explicative (feature, X)</p></td><td><p>Information donnée au modèle pour prédire.</p></td><td><p>1</p></td></tr>
+</table></div>
+<p>Bravo : tu sais maintenant transformer des données en décisions, du cahier de ta tante jusqu'à un modèle en service. La suite se joue sur des projets réels. Choisis une question qui t'intéresse, trouve les données, et refais la chaîne.</p>

@@ -1,0 +1,47 @@
+<p><strong>Ce module t'apprend à mesurer l'incertitude : combien croire un chiffre tiré d'un échantillon, et comment prouver qu'un changement a vraiment un effet.</strong></p>
+<p>Prends une pièce de 100 FCFA. Lance-la. Pile ou face ? Tu ne peux pas le savoir. <strong>Le lancer, c'est le hasard. La pièce, c'est le phénomène que tu étudies</strong> : un client qui achète ou non, un SMS qui est une arnaque ou non.</p>
+<p><strong>Problème : un seul lancer ne dit rien.</strong> <strong>Alors tu lances cent fois, mille fois, et tu comptes la part de « face ».</strong> Au début elle saute dans tous les sens ; plus tu lances, plus elle se cale près de 0,5. Cette valeur vers laquelle la fréquence se stabilise, <strong>c'est la probabilité</strong>. Et le fait que la fréquence s'en approche quand le nombre d'essais grandit, <strong>c'est la loi des grands nombres</strong>.</p>
+<figure class="anim" data-anim="pieces"></figure>
+<p><strong>Problème : tu veux connaître la part des Abidjanais qui boivent du bissap.</strong> Impossible d'interroger cinq millions de personnes. <strong>Alors tu en interroges 400, choisis au hasard.</strong> Les cinq millions, <strong>c'est la population</strong> ; les 400, <strong>c'est l'échantillon</strong>. Le chiffre trouvé (disons 62 %) <strong>est une estimation</strong> du vrai chiffre, qu'on ne connaîtra jamais exactement.</p>
+<p><strong>Problème : un autre enquêteur interroge 400 autres personnes et trouve 58 %.</strong> Qui a raison ? Les deux : chaque échantillon donne un chiffre un peu différent. <strong>C'est la fluctuation d'échantillonnage.</strong> Bonne nouvelle : elle est prévisible. Si tu répétais l'enquête des milliers de fois, les estimations formeraient une cloche centrée sur la vraie valeur. Cette cloche apparaît presque toujours, quelle que soit la forme des données de départ, dès que l'échantillon est assez grand : <strong>c'est le théorème central limite</strong>, et la cloche, <strong>c'est la loi normale</strong>.</p>
+<p><strong>Problème : de combien l'estimation peut-elle se tromper ?</strong> <strong>Alors tu mesures la largeur de la cloche.</strong> Pour une moyenne, elle vaut l'écart-type des données divisé par la racine du nombre de personnes interrogées : σ / √n. <strong>C'est l'erreur standard.</strong> Retiens l'effet de la racine : pour diviser l'erreur par 2, il faut interroger 4 fois plus de monde.</p>
+<p><strong>Problème : ta tante ne veut pas une cloche, elle veut une phrase.</strong> <strong>Alors tu donnes une fourchette</strong> : estimation ± 2 erreurs standard (exactement 1,96). Si tu refaisais l'enquête cent fois, environ 95 de ces fourchettes contiendraient la vraie valeur. <strong>C'est l'intervalle de confiance à 95 %.</strong> Exemple : 62 % ± 4,8 points, donc entre 57 % et 67 %.</p>
+<figure class="anim" data-anim="intervalles"></figure>
+<aside class="encadre repere"><p>La règle des 68-95-99,7 : dans une loi normale, 68 % des valeurs sont à moins d'un écart-type de la moyenne, 95 % à moins de deux, 99,7 % à moins de trois. Une valeur à plus de trois écarts-types est très rare : c'est une autre façon de repérer les aberrantes.</p></aside>
+<p><strong>Problème : une boutique en ligne teste une nouvelle page d'accueil.</strong> L'ancienne fait 5,0 % d'achats, la nouvelle 5,6 %. Victoire ? Peut-être, ou peut-être juste le hasard, comme deux enquêteurs qui trouvent 62 % et 58 %. <strong>Alors tu montres au hasard l'ancienne page à la moitié des visiteurs et la nouvelle à l'autre moitié</strong>, puis tu compares. Comme seul le hasard a choisi qui voit quoi, toute différence durable vient de la page. <strong>C'est le test A/B</strong>, l'expérience contrôlée qui prouve une cause.</p>
+<p><strong>Problème : quelle différence est « assez grande » ?</strong> <strong>Alors tu fais l'hypothèse que les deux pages se valent</strong> (<strong>l'hypothèse nulle</strong>), et tu calcules la probabilité d'observer un écart au moins aussi grand par pur hasard. <strong>C'est la p-valeur</strong> (<em>p-value</em>). Si elle est sous 5 %, on dit que l'écart est <strong>statistiquement significatif</strong> : le hasard seul l'expliquerait mal.</p>
+<pre class="cli py"><code>import numpy as np
+from scipy import stats
+
+# Test A/B : 10 000 visiteurs par page
+achats_A, visiteurs_A = 500, 10000     # 5,0 %
+achats_B, visiteurs_B = 560, 10000     # 5,6 %
+
+table = [[achats_A, visiteurs_A - achats_A],
+         [achats_B, visiteurs_B - achats_B]]
+chi2, p_valeur, _, _ = stats.chi2_contingency(table)
+print(f"p-valeur = {p_valeur:.3f}")    # environ 0,06 : pas tout à fait significatif
+
+# Intervalle de confiance à 95 % d'une proportion
+p = achats_B / visiteurs_B
+erreur = 1.96 * np.sqrt(p * (1 - p) / visiteurs_B)
+print(f"Page B : {p:.1%} ± {erreur:.1%}")
+
+# Comparer deux moyennes (par exemple le panier moyen) : test de Student
+rng = np.random.default_rng(2)
+panier_A = rng.normal(8000, 2500, 300)
+panier_B = rng.normal(8500, 2500, 300)
+print(stats.ttest_ind(panier_A, panier_B))</code></pre>
+<aside class="encadre repere"><p>Trois pièges du test A/B. <strong>Regarder tous les jours et s'arrêter dès que c'est significatif</strong> : à force de regarder, le hasard finit par passer sous 5 %. Fixe la durée à l'avance. <strong>Tester vingt choses à la fois</strong> : avec un seuil de 5 %, une sur vingt sera « significative » par hasard. <strong>Confondre significatif et important</strong> : avec des millions de visiteurs, un écart de 0,01 % devient significatif, mais ne vaut peut-être pas le coût du changement.</p></aside>
+<p>Bravo, tu sais dire combien croire un chiffre.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Un test de dépistage est fiable à 99 %. Ton ami est testé positif. A-t-il 99 % de chances d'être malade ? Presque tout le monde répond oui. C'est faux.</p></aside>
+<h3>À retenir : les probabilités conditionnelles</h3>
+<p>« La probabilité de A <strong>sachant</strong> B » se note P(A | B). Ce n'est pas la même chose que P(B | A). Reprends le dépistage avec des nombres ronds. La maladie touche 1 personne sur 1 000. Le test repère 99 % des malades et se trompe sur 1 % des personnes saines. On teste 100 000 personnes :</p>
+<div class="table-wrap"><table><tr><th><p></p></th><th><p>Test positif</p></th><th><p>Test négatif</p></th><th><p>Total</p></th></tr><tr><td><p><strong>Malades</strong></p></td><td><p>99</p></td><td><p>1</p></td><td><p>100</p></td></tr><tr><td><p><strong>Sains</strong></p></td><td><p>999</p></td><td><p>98 901</p></td><td><p>99 900</p></td></tr><tr><td><p><strong>Total</strong></p></td><td><p>1 098</p></td><td><p>98 902</p></td><td><p>100 000</p></td></tr></table></div>
+<p>Parmi les 1 098 positifs, seuls 99 sont malades : <strong>9 %</strong>, pas 99 %. Comme les sains sont bien plus nombreux, leurs 1 % d'erreurs écrasent les vrais malades. Ce calcul porte le nom de <strong>formule de Bayes</strong> : P(malade | positif) = P(positif | malade) × P(malade) / P(positif). Tu retrouveras exactement ce piège au module 7, quand un détecteur de fraude « fiable à 99 % » donnera surtout de fausses alertes.</p>
+<aside class="encadre repere"><p>Astuce : face à une probabilité conditionnelle, ne manipule pas les pourcentages. <strong>Imagine 100 000 personnes et remplis le tableau.</strong> Ça marche à tous les coups.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais l'échantillonnage, les intervalles, les tests et Bayes. Sauras-tu les appliquer ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Un sondage sur 400 personnes donne une erreur de ± 5 points. Combien de personnes faut-il interroger pour ± 2,5 points ?</p></li><li><p>Un test A/B donne une p-valeur de 0,30. Ton chef conclut : « Les deux pages se valent ». A-t-il raison ?</p></li><li><p>1 transfert Mobile Money sur 500 est une fraude. Un détecteur repère 95 % des fraudes et déclenche à tort sur 2 % des transferts normaux. Quand il sonne, quelle est la probabilité que ce soit une vraie fraude ? (Imagine 100 000 transferts.)</p></li></ol>
+<p><em>Réponses : 1. 1 600 personnes : diviser l'erreur par 2 demande 4 fois plus de monde. 2. Non : on n'a juste pas réussi à montrer une différence. Elle peut exister mais être trop petite pour ce nombre de visiteurs. « Pas de preuve d'effet » n'est pas « preuve d'absence d'effet ». 3. 200 fraudes, dont 190 repérées ; 99 800 normaux, dont 1 996 alertes à tort. 190 / (190 + 1 996) ≈ 8,7 %. Plus de 9 alertes sur 10 sont fausses.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu sais décrire le passé et mesurer l'incertitude. Mais ta tante veut toujours savoir combien de jus préparer demain. Comment construire, pour de vrai, une règle qui prédit un nombre ?</p></aside>

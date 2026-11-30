@@ -1,0 +1,44 @@
+<p><strong>Ce module t'apprend à résumer des données en quelques nombres et quelques graphiques, et à éviter les pièges classiques. C'est la boîte à outils de l'analyse exploratoire.</strong></p>
+<p>Le professeur rend les copies du dernier contrôle de maths. Tout le monde veut savoir la même chose : « La classe a eu combien ? » <strong>Les copies, ce sont les données. Ta question, c'est un résumé.</strong></p>
+<p><strong>Problème : trente notes, c'est trop pour la tête.</strong> <strong>Alors tu les additionnes et tu divises par trente.</strong> <strong>C'est la moyenne</strong>, le centre de gravité des notes : 11,2 sur 20.</p>
+<p><strong>Problème : la classe de ton cousin a aussi 11,2 de moyenne.</strong> Mais chez lui, tout le monde a entre 10 et 12, alors que chez toi les notes vont de 2 à 19. La moyenne ne dit pas si les notes sont serrées ou étalées. <strong>Alors tu mesures l'écart moyen entre chaque note et la moyenne.</strong> <strong>C'est l'écart-type</strong>, noté σ (sigma). Petit écart-type : notes serrées. Grand écart-type : notes étalées. Son carré s'appelle <strong>la variance</strong>.</p>
+<p><strong>Problème : un élève absent a eu 0, et la moyenne chute.</strong> Une seule note extrême suffit à tirer la moyenne. <strong>Alors tu ranges les notes dans l'ordre et tu prends celle du milieu</strong> : la moitié de la classe a moins, l'autre moitié a plus. <strong>C'est la médiane.</strong> Elle ne bouge presque pas quand une valeur extrême arrive : on dit qu'elle est <strong>robuste</strong>. Pour les salaires ou les prix de maisons, où quelques valeurs énormes existent, on donne toujours la médiane.</p>
+<p><strong>Problème : tu veux savoir où se situent les plus faibles et les plus forts.</strong> <strong>Alors tu coupes la liste rangée en quatre parts égales.</strong> Les trois points de coupe sont <strong>les quartiles</strong> Q1, Q2 (la médiane) et Q3. Couper en cent parts donne <strong>les percentiles</strong> : « tu es dans le 90<sup>e</sup> percentile » veut dire que 90 % ont fait moins bien que toi.</p>
+<p><strong>Problème : les nombres ne montrent pas la forme des notes.</strong> Deux classes peuvent avoir la même moyenne et le même écart-type avec des formes très différentes : une seule bosse, ou deux groupes séparés (les forts et les faibles). <strong>Alors tu ranges les notes par tranches (0-2, 2-4…) et tu dessines une barre par tranche, aussi haute que le nombre d'élèves.</strong> <strong>C'est l'histogramme</strong>, et la forme qu'il dessine, <strong>c'est la distribution</strong>.</p>
+<figure class="anim" data-anim="histogramme"></figure>
+<p>Trois formes reviennent tout le temps :</p>
+<ul><li><p><strong>Symétrique en cloche</strong> : la taille des adultes, les erreurs de mesure. Moyenne ≈ médiane. C'est la <strong>loi normale</strong>, qu'on retrouvera au module 5.</p></li><li><p><strong>Asymétrique, avec une longue traîne à droite</strong> : les salaires, les montants d'achat, le nombre d'abonnés. Beaucoup de petites valeurs, quelques énormes. Moyenne &gt; médiane.</p></li><li><p><strong>À deux bosses (bimodale)</strong> : deux populations mélangées, par exemple les achats des particuliers et ceux des revendeurs. Un signal pour séparer les deux groupes avant d'analyser.</p></li></ul>
+<p><strong>Problème : comparer les notes de cinq classes avec cinq histogrammes, c'est lourd.</strong> <strong>Alors tu dessines pour chaque classe une boîte de Q1 à Q3, un trait à la médiane, et des moustaches jusqu'aux dernières valeurs normales.</strong> Les points au-delà sont les valeurs aberrantes de la règle IQR du module 3. <strong>C'est la boîte à moustaches</strong> (<em>boxplot</em>).</p>
+<p><strong>Problème : ceux qui révisent plus ont-ils de meilleures notes ?</strong> C'est une question sur <em>deux</em> variables. <strong>Alors tu places chaque élève comme un point</strong> : les heures de révision en horizontal, la note en vertical. <strong>C'est le nuage de points</strong> (<em>scatter plot</em>). Si les points montent ensemble, on mesure à quel point ils sont alignés par un nombre entre −1 et +1. <strong>C'est le coefficient de corrélation</strong>, noté <code>r</code>. +1 : parfaitement alignés en montant ; −1 : parfaitement alignés en descendant ; 0 : aucun lien en ligne droite.</p>
+<figure class="anim" data-anim="correlation"></figure>
+<p><strong>Dernier problème : à Abidjan, les jours où l'on vend le plus de glaces sont aussi les jours où il y a le plus de noyades.</strong> Les glaces font-elles noyer les gens ? Non : la chaleur pousse à la fois à acheter des glaces et à aller à la plage. Une troisième variable cachée crée le lien. <strong>C'est un facteur de confusion</strong>, et la règle à graver est : <strong>corrélation n'est pas causalité</strong>. Pour prouver une cause, il faut une expérience contrôlée, comme le test A/B du module 5.</p>
+<p>Bravo, tu sais résumer une classe entière en une demi-page.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as vu les idées. Comment les obtenir en code sur un vrai tableau, et quel graphique choisir pour quelle question ?</p></aside>
+<h3>À retenir : le code et le bon graphique</h3>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+eleves = pd.DataFrame({"revision_h": rng.uniform(0, 10, 200)})
+eleves["note"] = (6 + 1.1 * eleves["revision_h"] + rng.normal(0, 2.5, 200)).clip(0, 20).round(1)
+eleves["classe"] = rng.choice(["3e A", "3e B", "3e C"], 200)
+
+eleves["note"].mean(), eleves["note"].median(), eleves["note"].std()
+eleves["note"].quantile([0.25, 0.5, 0.75])      # les quartiles
+eleves.describe()                                # tout d'un coup
+eleves[["revision_h", "note"]].corr()            # matrice de corrélation
+
+fig, axes = plt.subplots(1, 3, figsize=(14, 4))
+eleves["note"].plot.hist(bins=15, ax=axes[0], title="Distribution des notes")
+eleves.boxplot(column="note", by="classe", ax=axes[1])
+eleves.plot.scatter(x="revision_h", y="note", ax=axes[2], title="Révision et note")
+plt.tight_layout()
+plt.show()</code></pre>
+<div class="table-wrap"><table><tr><th><p>Ta question</p></th><th><p>Le graphique</p></th><th><p>Code</p></th></tr><tr><td><p>Comment se répartit une variable ?</p></td><td><p>Histogramme</p></td><td><p><code>df["x"].plot.hist()</code></p></td></tr><tr><td><p>Comparer une variable entre groupes</p></td><td><p>Boîte à moustaches</p></td><td><p><code>df.boxplot(column="x", by="g")</code></p></td></tr><tr><td><p>Lien entre deux nombres</p></td><td><p>Nuage de points</p></td><td><p><code>df.plot.scatter(x=, y=)</code></p></td></tr><tr><td><p>Évolution dans le temps</p></td><td><p>Courbe</p></td><td><p><code>df.plot(x="date", y="x")</code></p></td></tr><tr><td><p>Comparer des totaux par catégorie</p></td><td><p>Barres (triées)</p></td><td><p><code>s.sort_values().plot.barh()</code></p></td></tr><tr><td><p>Liens entre toutes les colonnes</p></td><td><p>Carte de chaleur des corrélations</p></td><td><p><code>sns.heatmap(df.corr(numeric_only=True), annot=True)</code></p></td></tr></table></div>
+<aside class="encadre repere"><p><strong>Toujours dessiner avant de conclure.</strong> Le statisticien Francis Anscombe a construit quatre petits jeux de données qui ont exactement la même moyenne, la même variance et la même corrélation (0,82). Dessinés, l'un est une droite propre, un autre une courbe, un troisième une droite avec un seul point aberrant, le dernier une colonne verticale avec un point isolé. Les nombres seuls ne voient pas la différence ; le graphique, si. Et les camemberts : évite-les au-delà de trois parts, l'œil compare mal les angles. Préfère des barres triées.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as les outils. Sais-tu lire ce qu'ils te disent ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Dans une entreprise, le salaire moyen est de 650 000 FCFA et le salaire médian de 280 000 FCFA. Que peux-tu dire de la distribution des salaires ?</p></li><li><p>Entre le nombre de pompiers envoyés sur un incendie et les dégâts, r = 0,8. Faut-il envoyer moins de pompiers ?</p></li><li><p>Quel graphique pour montrer l'évolution des ventes mensuelles sur deux ans ?</p></li></ol>
+<p><em>Réponses : 1. Elle est asymétrique avec une longue traîne à droite : la plupart gagnent peu, quelques salaires très élevés tirent la moyenne vers le haut. La médiane décrit mieux le salarié « typique ». 2. Non : la taille de l'incendie est un facteur de confusion. Un gros incendie fait à la fois venir plus de pompiers et plus de dégâts. 3. Une courbe, avec les mois en horizontal.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as calculé la moyenne de 200 élèves. Mais si tu en avais interrogé 200 autres, tu aurais trouvé un autre chiffre. Jusqu'où peux-tu croire un chiffre tiré d'un échantillon ?</p></aside>

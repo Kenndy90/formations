@@ -1,0 +1,144 @@
+{
+ "titre": "Data science et intelligence artificielle",
+ "description": "Du cahier de ventes de ta tante jusqu'aux modèles de langage comme ChatGPT : quatorze modules pour savoir préparer des données, entraîner et évaluer un modèle, le mettre en service et comprendre l'IA générative, au niveau d'un data scientist qu'on peut embaucher.",
+ "scripts": [
+  "animations.js"
+ ],
+ "parties": [
+  {
+   "id": "intro",
+   "num": "0",
+   "court": "Préparation",
+   "titre": "Avant de commencer",
+   "sommaire": "Avant de commencer",
+   "fichier": "parties/intro.html",
+   "animations": 0
+  },
+  {
+   "id": "m01",
+   "num": "1",
+   "court": "Module 1",
+   "titre": "Module 1 — Si tu notes tes ventes dans un cahier, t'as de la data science. Enfin… presque.",
+   "sommaire": "Le tour de la data science",
+   "fichier": "parties/m01.html",
+   "animations": 2
+  },
+  {
+   "id": "m02",
+   "num": "2",
+   "court": "Module 2",
+   "titre": "Module 2 — Si tu ranges tes ventes dans un classeur, t'as un DataFrame. Enfin… presque.",
+   "sommaire": "Les données avec pandas et SQL",
+   "fichier": "parties/m02.html",
+   "animations": 1
+  },
+  {
+   "id": "m03",
+   "num": "3",
+   "court": "Module 3",
+   "titre": "Module 3 — Si tu tries le riz avant de le cuire, t'as du nettoyage de données. Enfin… presque.",
+   "sommaire": "Le nettoyage",
+   "fichier": "parties/m03.html",
+   "animations": 1
+  },
+  {
+   "id": "m04",
+   "num": "4",
+   "court": "Module 4",
+   "titre": "Module 4 — Si tu compares les notes de ta classe, t'as des statistiques. Enfin… presque.",
+   "sommaire": "Statistiques et graphiques",
+   "fichier": "parties/m04.html",
+   "animations": 2
+  },
+  {
+   "id": "m05",
+   "num": "5",
+   "court": "Module 5",
+   "titre": "Module 5 — Si tu lances une pièce cent fois, t'as les probabilités. Enfin… presque.",
+   "sommaire": "Probabilités et tests",
+   "fichier": "parties/m05.html",
+   "animations": 2
+  },
+  {
+   "id": "m06",
+   "num": "6",
+   "court": "Module 6",
+   "titre": "Module 6 — Si tu tires un trait à travers des points, t'as un modèle. Enfin… presque.",
+   "sommaire": "La régression",
+   "fichier": "parties/m06.html",
+   "animations": 2
+  },
+  {
+   "id": "m07",
+   "num": "7",
+   "court": "Module 7",
+   "titre": "Module 7 — Si tu tries tes SMS en « arnaque » ou « normal », t'as un classifieur. Enfin… presque.",
+   "sommaire": "La classification",
+   "fichier": "parties/m07.html",
+   "animations": 1
+  },
+  {
+   "id": "m08",
+   "num": "8",
+   "court": "Module 8",
+   "titre": "Module 8 — Si tu apprends par cœur les corrigés du bac blanc, t'as du surapprentissage. Enfin… presque.",
+   "sommaire": "Généraliser",
+   "fichier": "parties/m08.html",
+   "animations": 1
+  },
+  {
+   "id": "m09",
+   "num": "9",
+   "court": "Module 9",
+   "titre": "Module 9 — Si tu joues à « Qui est-ce ? », t'as un arbre de décision. Enfin… presque.",
+   "sommaire": "Arbres, forêts, boosting",
+   "fichier": "parties/m09.html",
+   "animations": 1
+  },
+  {
+   "id": "m10",
+   "num": "10",
+   "court": "Module 10",
+   "titre": "Module 10 — Si tu ranges des chaussettes sans connaître les paires, t'as du clustering. Enfin… presque.",
+   "sommaire": "Le non supervisé",
+   "fichier": "parties/m10.html",
+   "animations": 1
+  },
+  {
+   "id": "m11",
+   "num": "11",
+   "court": "Module 11",
+   "titre": "Module 11 — Si tu empiles des interrupteurs réglables, t'as un réseau de neurones. Enfin… presque.",
+   "sommaire": "Réseaux de neurones",
+   "fichier": "parties/m11.html",
+   "animations": 1
+  },
+  {
+   "id": "m12",
+   "num": "12",
+   "court": "Module 12",
+   "titre": "Module 12 — Si ton téléphone devine le mot suivant, t'as ChatGPT. Enfin… presque.",
+   "sommaire": "IA générative et LLM",
+   "fichier": "parties/m12.html",
+   "animations": 2
+  },
+  {
+   "id": "m13",
+   "num": "13",
+   "court": "Module 13",
+   "titre": "Module 13 — Travaux pratiques : prédis les clients qui vont partir, de la question au modèle en service",
+   "sommaire": "Travaux pratiques",
+   "fichier": "parties/m13.html",
+   "animations": 0
+  },
+  {
+   "id": "m14",
+   "num": "14",
+   "court": "Module 14",
+   "titre": "Module 14 — Le métier, l'éthique, le mémo et le glossaire",
+   "sommaire": "Métier, mémo, glossaire",
+   "fichier": "parties/m14.html",
+   "animations": 0
+  }
+ ]
+}

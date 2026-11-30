@@ -1,0 +1,78 @@
+<p><strong>Ce module t'explique comment fonctionnent les grands modèles de langage comme ChatGPT, Claude ou Gemini, ce qu'ils savent faire, où ils se trompent, et comment les brancher sur tes propres données.</strong></p>
+<p>Quand tu écris un SMS, ton clavier propose trois mots au-dessus des touches. Tu tapes « Je suis en », il propose « route », « retard », « train ». Si tu appuies toujours sur le mot du milieu, tu obtiens une phrase entière, un peu bizarre. <strong>Ce clavier, c'est déjà un modèle de langage : il devine le mot suivant.</strong></p>
+<p><strong>Problème : comment le clavier choisit-il ?</strong> <strong>Alors tu comptes, dans des milliers de messages, quels mots suivent « en »</strong> : « route » 120 fois, « retard » 80 fois, « train » 30 fois. Tu transformes ces comptes en probabilités. <strong>C'est un modèle de n-grammes</strong> : il regarde les n − 1 derniers mots pour deviner le suivant.</p>
+<p><strong>Problème : il ne regarde que deux ou trois mots.</strong> Dans « Awa a perdu son téléphone hier au marché, alors ce matin elle a acheté un nouveau… », il faut se souvenir de « téléphone », douze mots plus tôt. Compter toutes les suites de douze mots est impossible : la plupart n'apparaissent jamais. <strong>Alors tu remplaces le comptage par un réseau de neurones</strong> qui apprend à deviner le mot suivant à partir de tout le début du texte. C'est un modèle de langage neuronal.</p>
+<p><strong>Problème : il existe des millions de mots, avec leurs fautes, leurs conjugaisons, les noms propres.</strong> <strong>Alors tu découpes le texte en morceaux fréquents</strong> : « incroyablement » devient « incroy » + « able » + « ment ». Un vocabulaire de 50 000 à 200 000 morceaux suffit à écrire n'importe quoi, dans toutes les langues. Ces morceaux, <strong>ce sont les tokens</strong>. En français, un mot vaut en moyenne un token et demi. Chaque token devient ensuite une liste de nombres, son <em>embedding</em> (module 11).</p>
+<p><strong>Problème : dans « Awa a donné son livre à Koffi parce qu'il le voulait », à qui renvoie « il » ?</strong> Pour comprendre un mot, il faut savoir quels autres mots de la phrase comptent pour lui. <strong>Alors chaque mot pose une question à tous les autres</strong> (« qui, ici, peut être un garçon qui veut quelque chose ? ») <strong>et prend surtout l'information de ceux qui répondent le mieux.</strong> « il » regarde fortement « Koffi », un peu « voulait », presque pas « livre ». <strong>C'est le mécanisme d'attention.</strong></p>
+<figure class="anim" data-anim="attention"></figure>
+<p><strong>Problème : une seule couche d'attention ne comprend que des liens simples.</strong> <strong>Alors tu empiles des dizaines de couches</strong> : attention, puis un petit réseau de neurones, puis attention, et ainsi de suite. Les premières couches captent la grammaire, les suivantes le sens, les dernières le raisonnement. Et tous les mots se calculent en même temps, ce qui va très vite sur GPU. <strong>C'est l'architecture Transformer</strong>, publiée par Google en 2017. Le « T » de GPT veut dire Transformer.</p>
+<p><strong>Problème : pour bien deviner le mot suivant dans n'importe quel texte, il faut avoir lu énormément.</strong> <strong>Alors tu entraînes le Transformer sur une grande partie du texte disponible</strong> : pages web, livres, articles, code. Des milliers de milliards de tokens, des milliers de GPU pendant des mois. Son seul exercice : deviner le token suivant, des milliards de fois. Pour y arriver, il est obligé d'apprendre la grammaire, des faits, du raisonnement. <strong>C'est le pré-entraînement</strong>, et le résultat, avec ses dizaines ou centaines de milliards de paramètres, <strong>c'est un grand modèle de langage</strong>, un <strong>LLM</strong> (<em>Large Language Model</em>).</p>
+<p><strong>Problème : le modèle pré-entraîné complète, il ne répond pas.</strong> À « Quelle est la capitale du Ghana ? », il peut enchaîner « Quelle est la capitale du Togo ? », comme dans une liste de questions de quiz. <strong>Alors tu le réentraînes sur des milliers d'exemples de bonnes conversations</strong> (une question, une réponse utile), <strong>puis tu lui fais comparer ses propres réponses, notées par des humains</strong>, pour qu'il préfère les réponses utiles, honnêtes et sans danger. La première étape, <strong>c'est l'ajustement fin</strong> (<em>fine-tuning</em>) sur des instructions ; la seconde, <strong>l'apprentissage par renforcement à partir de retours humains</strong> (<strong>RLHF</strong>). C'est ce qui transforme un compléteur de texte en assistant.</p>
+<p><strong>Problème : si le modèle prend toujours le mot le plus probable, il est répétitif. S'il en prend un au hasard, il dit n'importe quoi.</strong> <strong>Alors tu règles à quel point il ose choisir des mots moins probables.</strong> Bas : réponses sûres et prévisibles, idéales pour extraire des données. Haut : réponses variées, utiles pour écrire une histoire. <strong>C'est la température.</strong></p>
+<figure class="anim" data-anim="temperature"></figure>
+<p><strong>Problème : le modèle invente avec assurance.</strong> Il ne consulte pas une base de faits : il produit la suite la plus plausible. Si le vrai fait est rare dans ses lectures, il fabrique quelque chose qui y ressemble : une référence de loi inexistante, un chiffre faux. <strong>C'est une hallucination.</strong> Et il ne connaît ni tes documents internes, ni ce qui s'est passé après la fin de son entraînement.</p>
+<p><strong>Alors, avant de poser la question, tu vas chercher dans tes propres documents les passages qui y répondent, et tu les colles dans la question</strong> : « Voici des extraits du règlement intérieur. En t'appuyant uniquement sur eux, réponds… ». Pour trouver les bons passages, tu compares l'<em>embedding</em> de la question à ceux de tous tes passages, et tu prends les plus proches. Les passages et leurs embeddings sont rangés dans une <strong>base vectorielle</strong>. <strong>C'est la génération augmentée par récupération</strong>, le <strong>RAG</strong> (<em>Retrieval-Augmented Generation</em>). C'est l'architecture la plus demandée en entreprise aujourd'hui.</p>
+<p><strong>Dernier problème : répondre ne suffit pas, on veut que le modèle agisse.</strong> <strong>Alors tu lui décris des outils</strong> (chercher sur le web, lancer un calcul, lire un agenda, interroger une base SQL) <strong>et il décide lui-même quand les appeler</strong>, regarde le résultat, puis continue. Un modèle qui enchaîne ainsi plusieurs étapes pour atteindre un but, <strong>c'est un agent</strong>.</p>
+<p>Bravo, tu viens de construire un assistant conversationnel. Du moins, tu sais comment il est construit.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Peux-tu voir ces idées tourner en vrai, sur ton propre ordinateur, sans payer un abonnement ?</p></aside>
+<h3>À retenir : les idées en code</h3>
+<p><strong>1. Un modèle de langage miniature</strong>, qui compte les mots suivants (n-grammes) puis écrit avec une température. Il ne fait que répéter ses lectures, mais le principe est exactement celui d'un LLM.</p>
+<pre class="cli py"><code>import random
+from collections import Counter, defaultdict
+import math
+
+texte = """le bissap est frais . le gingembre est fort . le bissap est sucré .
+le marché est grand . le bissap est rouge . le gingembre est frais ."""
+mots = texte.split()
+
+suivants = defaultdict(Counter)          # pour chaque mot, quels mots le suivent et combien de fois
+for a, b in zip(mots, mots[1:]):
+    suivants[a][b] += 1
+print(suivants["est"])                   # Counter({'frais': 2, 'fort': 1, 'sucré': 1, …})
+
+def mot_suivant(mot, temperature=1.0):
+    candidats = suivants[mot]
+    scores = {m: math.log(n) / temperature for m, n in candidats.items()}
+    total = sum(math.exp(s) for s in scores.values())
+    probas = {m: math.exp(s) / total for m, s in scores.items()}     # la softmax
+    return random.choices(list(probas), weights=list(probas.values()))[0]
+
+random.seed(1)
+phrase = ["le"]
+for _ in range(8):
+    phrase.append(mot_suivant(phrase[-1], temperature=0.7))
+print(" ".join(phrase))</code></pre>
+<p><strong>2. Un RAG miniature</strong> : retrouver les passages utiles avant de poser la question au modèle. Ici, on mesure la proximité avec TF-IDF, une méthode plus simple que les embeddings mais qui suit la même logique.</p>
+<pre class="cli py"><code>from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+documents = [
+    "Les congés payés sont de 2,2 jours ouvrables par mois de travail effectif.",
+    "La cantine est ouverte de 12 h à 14 h, du lundi au vendredi.",
+    "Les notes de frais doivent être déposées avant le 5 du mois suivant.",
+    "Le télétravail est autorisé deux jours par semaine après accord du responsable.",
+]
+question = "Combien de jours de télétravail ai-je droit par semaine ?"
+
+vect = TfidfVectorizer()
+matrice = vect.fit_transform(documents + [question])
+proximite = cosine_similarity(matrice[-1], matrice[:-1])[0]
+meilleurs = proximite.argsort()[::-1][:2]           # les 2 passages les plus proches
+contexte = "\n".join(documents[i] for i in meilleurs)
+
+prompt = f"""Réponds uniquement à partir des extraits ci-dessous.
+Si la réponse n'y est pas, dis « Je ne sais pas ».
+
+Extraits :
+{contexte}
+
+Question : {question}"""
+print(prompt)     # c'est ce texte qu'on enverrait au LLM, par son API</code></pre>
+<aside class="encadre repere"><p><strong>Bien écrire une demande à un LLM</strong> (le <em>prompt</em>) : donne-lui un rôle et le contexte (« Tu es analyste dans une banque ivoirienne… ») ; dis exactement ce que tu veux et sous quelle forme (« un tableau à trois colonnes », « en JSON ») ; donne un ou deux exemples de bonne réponse ; autorise-le à dire « je ne sais pas » ; pour un calcul ou un raisonnement, demande-lui de détailler les étapes. Et vérifie toujours les faits, chiffres et références qu'il donne.</p></aside>
+<div class="table-wrap"><table><tr><th><p>Besoin</p></th><th><p>Solution</p></th></tr><tr><td><p>Le modèle doit connaître tes documents</p></td><td><p>RAG (et non un réentraînement)</p></td></tr><tr><td><p>Le modèle doit adopter un style ou un format très précis, sur des milliers de cas</p></td><td><p>Fine-tuning, ou d'abord quelques exemples dans le prompt</p></td></tr><tr><td><p>Le modèle doit agir (chercher, calculer, écrire dans un outil)</p></td><td><p>Appel d'outils, agent</p></td></tr><tr><td><p>Les données ne doivent pas sortir de l'entreprise</p></td><td><p>Modèle à poids ouverts installé sur ses propres serveurs</p></td></tr><tr><td><p>Une tâche simple et répétitive (classer, extraire)</p></td><td><p>Un petit modèle rapide et peu cher, avec une température basse</p></td></tr></table></div>
+<aside class="encadre repere"><p>Un LLM se paie et se limite en <strong>tokens</strong>. La quantité de texte qu'il peut lire d'un coup (ta question, les extraits, l'historique de la conversation) s'appelle la <strong>fenêtre de contexte</strong>. Et un LLM s'évalue comme n'importe quel modèle : prépare un jeu de questions avec les bonnes réponses, et mesure, avant de changer de modèle ou de prompt.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais le fonctionnement des LLM. Sauras-tu expliquer leurs comportements ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Pourquoi un LLM peut-il citer avec assurance un article de loi qui n'existe pas ?</p></li><li><p>Une banque veut un assistant qui répond aux questions des employés sur ses 300 procédures internes, mises à jour chaque mois. Fine-tuning ou RAG ? Pourquoi ?</p></li><li><p>Tu utilises un LLM pour extraire le montant et la date de milliers de factures. Température haute ou basse ?</p></li></ol>
+<p><em>Réponses : 1. Parce qu'il produit la suite la plus plausible, pas une suite vérifiée. Un numéro d'article bien formé « ressemble » à une bonne réponse. C'est une hallucination. 2. RAG : les procédures changent chaque mois (il suffit de mettre à jour la base de documents, sans réentraîner), et on peut citer la procédure source pour chaque réponse. 3. Basse : on veut la réponse la plus probable et la même à chaque fois, pas de créativité.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as toutes les pièces : données, nettoyage, statistiques, modèles, évaluation, IA générative. Mais tu ne les as jamais assemblées dans un vrai projet, de la question d'un client jusqu'à un modèle qui tourne chaque jour. Comment fait-on ?</p></aside>

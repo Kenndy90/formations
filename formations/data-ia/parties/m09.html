@@ -1,0 +1,56 @@
+<p><strong>Ce module te donne les modèles qui gagnent le plus souvent sur les données en tableau, celles de presque toutes les entreprises : les arbres de décision, les forêts aléatoires et le boosting.</strong></p>
+<p>Tu connais le jeu « Qui est-ce ? ». Ton adversaire a choisi un personnage. Tu poses des questions : « A-t-il des lunettes ? », « Est-ce une femme ? ». À chaque réponse, tu abaisses les personnages éliminés. En quatre ou cinq questions, tu trouves. <strong>Tes questions, c'est le modèle. Les personnages, ce sont les exemples.</strong></p>
+<p><strong>Problème : il faut écrire les questions dans un ordre précis.</strong> <strong>Alors tu les ranges en arbre</strong> : une première question en haut, deux branches (oui/non), une nouvelle question au bout de chaque branche, et ainsi de suite jusqu'aux réponses finales. <strong>C'est l'arbre de décision.</strong> Chaque question s'appelle <strong>un nœud</strong>, chaque réponse finale <strong>une feuille</strong>. Pour classer un nouveau client, tu le fais descendre de question en question jusqu'à une feuille. Et tu peux expliquer chaque décision : « refusé, parce que revenu &lt; 200 000 et plus de 3 crédits en cours ».</p>
+<p><strong>Problème : quelle question poser en premier ?</strong> Au « Qui est-ce ? », « A-t-il des lunettes ? » est mauvaise si un seul personnage en porte. La bonne question coupe le groupe en deux tas les plus <em>purs</em> possible : chaque tas ne contient presque qu'une seule classe. <strong>Alors tu mesures le mélange de chaque tas</strong> : 0 s'il est pur, au maximum s'il est moitié-moitié. <strong>C'est l'impureté de Gini</strong> (ou l'<strong>entropie</strong>, une mesure voisine). À chaque nœud, l'algorithme essaie toutes les variables et tous les points de coupe, et garde la question qui fait le plus baisser l'impureté.</p>
+<p><strong>Problème : si tu continues jusqu'à ce que chaque feuille soit pure, l'arbre devient immense.</strong> Il pose des questions comme « revenu entre 214 300 et 214 900 FCFA ? » qui ne valent que pour un client. C'est le surapprentissage du module 8. <strong>Alors tu limites la croissance</strong> : profondeur maximale, nombre minimal d'exemples par feuille. <strong>C'est l'élagage</strong>, et ces limites sont les hyperparamètres de l'arbre (<code>max_depth</code>, <code>min_samples_leaf</code>).</p>
+<figure class="anim" data-anim="arbre"></figure>
+<p><strong>Problème : un arbre est instable.</strong> Change quelques exemples, et la première question change, puis tout l'arbre. Sa variance est grande. <strong>Alors tu fais pousser des centaines d'arbres différents et tu les fais voter.</strong> Chaque arbre apprend sur un tirage au hasard des exemples (avec remise : certains reviennent deux fois, d'autres sont absents) et, à chaque nœud, ne peut choisir que parmi quelques variables tirées au hasard. Leurs erreurs sont différentes, donc elles s'annulent dans le vote. C'est la sagesse des foules : la moyenne de 500 avis indépendants vaut mieux que le meilleur avis seul. Tirer des échantillons au hasard pour faire voter des modèles, <strong>c'est le <em>bagging</em></strong>, et la forêt qui en résulte, <strong>c'est la forêt aléatoire</strong> (<em>random forest</em>). Elle marche bien presque sans réglage.</p>
+<p><strong>Problème : les arbres de la forêt font tous les mêmes erreurs sur les cas difficiles.</strong> <strong>Alors tu construis les arbres l'un après l'autre, chacun chargé de corriger les erreurs laissées par les précédents.</strong> Le premier fait une prédiction grossière ; le deuxième apprend ce qui reste à corriger ; le troisième corrige ce qui reste encore… Chaque arbre est petit, mais ensemble ils sont très précis. <strong>C'est le <em>gradient boosting</em>.</strong> Ses versions les plus connues, <strong>XGBoost</strong>, <strong>LightGBM</strong> et <strong>CatBoost</strong>, gagnent la plupart des concours sur données en tableau. Il est plus puissant que la forêt, mais il surapprend si on le laisse faire : il faut régler le nombre d'arbres et le taux d'apprentissage, avec une validation.</p>
+<p><strong>Problème : ton chef demande « qu'est-ce qui compte le plus pour le modèle ? ».</strong> <strong>Alors tu mesures, pour chaque variable, combien le score se dégrade quand tu la mélanges au hasard</strong> (ce qui casse son lien avec la cible). Une variable importante fait chuter le score ; une variable inutile ne change rien. <strong>C'est l'importance par permutation.</strong> Elle dit ce que le modèle utilise, pas ce qui cause quoi : rappelle-toi le module 4.</p>
+<p><strong>Dernier problème : parfois, le plus simple est de regarder ceux qui te ressemblent.</strong> Pour estimer le prix d'un appartement, un agent regarde les cinq ventes les plus proches en surface et en quartier, et fait la moyenne. <strong>C'est la méthode des k plus proches voisins</strong> (<em>k-NN</em>). Elle n'apprend rien : elle garde tous les exemples et cherche les voisins au moment de prédire. Elle mesure des distances, donc la standardisation du module 3 est obligatoire.</p>
+<p>Bravo, tu viens de planter une forêt.</p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu as quatre familles de modèles. Comment les comparer en code, et laquelle choisir ?</p></aside>
+<h3>À retenir : comparer et choisir</h3>
+<pre class="cli py"><code>import numpy as np
+import pandas as pd
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier, export_text
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.inspection import permutation_importance
+
+# Jeu de données réel inclus dans scikit-learn : 569 tumeurs, 30 mesures, bénigne ou maligne
+data = load_breast_cancer(as_frame=True)
+X, y = data.data, data.target
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=0)
+
+modeles = {
+    "Logistique": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    "Arbre (prof. 4)": DecisionTreeClassifier(max_depth=4, random_state=0),
+    "Forêt (300 arbres)": RandomForestClassifier(n_estimators=300, random_state=0),
+    "Gradient boosting": HistGradientBoostingClassifier(random_state=0),
+    "k-NN (k=7)": make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=7)),
+}
+for nom, m in modeles.items():
+    s = cross_val_score(m, X_train, y_train, cv=5, scoring="roc_auc")
+    print(f"{nom:20s} AUC = {s.mean():.3f} ± {s.std():.3f}")
+
+# Lire un arbre en clair
+arbre = modeles["Arbre (prof. 4)"].fit(X_train, y_train)
+print(export_text(arbre, feature_names=list(X.columns), max_depth=2))
+
+# Ce que la forêt utilise vraiment
+foret = modeles["Forêt (300 arbres)"].fit(X_train, y_train)
+imp = permutation_importance(foret, X_test, y_test, n_repeats=10, random_state=0)
+print(pd.Series(imp.importances_mean, index=X.columns).sort_values(ascending=False).head(5))</code></pre>
+<div class="table-wrap"><table><tr><th><p>Modèle</p></th><th><p>Forces</p></th><th><p>Faiblesses</p></th><th><p>Quand le choisir</p></th></tr><tr><td><p>Régression linéaire / logistique</p></td><td><p>Rapide, explicable, peu de données suffit</p></td><td><p>Rate les interactions et les courbes</p></td><td><p>Toujours en premier, comme référence ; quand il faut expliquer</p></td></tr><tr><td><p>Arbre de décision</p></td><td><p>Se lit comme des règles, pas besoin de standardiser</p></td><td><p>Instable, surapprend vite</p></td><td><p>Pour expliquer ou présenter des règles simples</p></td></tr><tr><td><p>Forêt aléatoire</p></td><td><p>Solide sans réglage, résiste au bruit</p></td><td><p>Lourde, moins lisible</p></td><td><p>Un bon modèle rapidement</p></td></tr><tr><td><p>Gradient boosting</p></td><td><p>Le plus précis sur données en tableau</p></td><td><p>Demande du réglage, surapprend si mal réglé</p></td><td><p>Quand la performance compte le plus</p></td></tr><tr><td><p>k plus proches voisins</p></td><td><p>Simple, intuitif</p></td><td><p>Lent sur gros volumes, sensible aux échelles</p></td><td><p>Petits jeux de données, systèmes de recommandation simples</p></td></tr></table></div>
+<aside class="encadre repere"><p>La méthode d'un professionnel : <strong>1)</strong> un modèle « bête » de référence (toujours la classe majoritaire, ou la moyenne) ; <strong>2)</strong> une régression linéaire ou logistique ; <strong>3)</strong> une forêt ou un boosting. Si le modèle complexe ne bat pas nettement le simple, garde le simple : il est plus facile à expliquer, à maintenir et à corriger.</p></aside>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tu connais les familles. Sauras-tu choisir et régler ?</p></aside>
+<h3>À toi</h3>
+<ol><li><p>Ton arbre a 100 % de bonnes réponses sur l'entraînement et 71 % sur le test. Quels deux hyperparamètres modifies-tu, et dans quel sens ?</p></li><li><p>Pourquoi une forêt de 500 arbres fait-elle mieux qu'un seul arbre, alors que chaque arbre de la forêt est plutôt moins bon ?</p></li><li><p>Une banque doit pouvoir expliquer chaque refus de crédit à son client. Quel modèle proposes-tu en premier ?</p></li></ol>
+<p><em>Réponses : 1. Surapprentissage : diminuer <code>max_depth</code> et augmenter <code>min_samples_leaf</code>. 2. Parce que les arbres sont différents (exemples et variables tirés au hasard) : leurs erreurs ne vont pas dans le même sens et s'annulent dans le vote. 3. Une régression logistique ou un arbre peu profond : chaque décision s'explique par des coefficients ou par quelques règles. Si on utilise un boosting, il faudra des outils d'explication en plus.</em></p>
+<aside class="encadre probleme"><p><strong>Problème soulevé :</strong> Tous ces modèles ont besoin d'exemples avec la bonne réponse. Mais ta tante te demande : « Est-ce que j'ai différents types de clients ? ». Personne ne connaît la réponse à l'avance. Comment apprendre sans étiquettes ?</p></aside>
