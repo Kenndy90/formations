@@ -9,8 +9,8 @@
 
   /* ---------- petits outils ---------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' : ' + r.status); return r.json(); }
-  async function getText(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' : ' + r.status); return r.text(); }
+  async function getJSON(url) { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' : ' + r.status); return r.json(); }
+  async function getText(url) { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' : ' + r.status); return r.text(); }
   function loadScript(src) {
     if (!cache.scripts[src]) cache.scripts[src] = new Promise((ok, ko) => {
       const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error(src)); document.head.appendChild(s);
