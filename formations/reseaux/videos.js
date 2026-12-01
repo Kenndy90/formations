@@ -17,7 +17,7 @@
   const D = (...ids) => ids.map(id => ({ t: 'del', id }));
   const S = (x, y, items) => ({ t: 'steps', x, y, items });
   const WV = (x, y, w, bits) => ({ t: 'wave', x, y, w, bits });
-  const vid = (name, titre, chute, scenes) => define(name, { titre: 'Tout le chapitre en une courte vidéo', tag: TAG, init(body, ctx) { video(body, ctx, { titre, chute, scenes }); } });
+  const vid = (name, titre, chute, scenes) => define(name, { titre: 'Tout le chapitre en une courte vidéo', tag: TAG, init(body, ctx) { video(body, ctx, { titre, chute, scenes, audio: 'formations/reseaux/audio/' + name + '/', durees: (window.VOIX || {})[name] }); } });
 
   /* ===== Chapitre 0 ===== */
   vid('video-ch00', 'Si tu passes un petit mot à ton voisin, t\'as un réseau.', 'Enfin… presque.', [

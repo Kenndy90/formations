@@ -171,11 +171,16 @@
     nom: ['Le vrai nom', 'b-nom'], vecu: ['Dans ta vie', 'b-vecu'], bravo: ['Bravo', 'b-ok'] };
   function film(body, ctx, o) {
     const W = o.w || 640, H = o.h || 300;
-    const synth = o.voix === false ? null : (window.speechSynthesis || null);
-    let voix = !!synth, cur = 0, playing = false, run = 0;
+    // voix enregistrée (fichiers audio) si o.audio est fourni ; sinon synthèse vocale du navigateur
+    const audioEl = o.voix !== false && o.audio ? new Audio() : null;
+    if (audioEl) audioEl.preload = 'auto';
+    const audioUrl = i => o.audio + (i + 1) + '.mp3';
+    const synth = o.voix === false || audioEl ? null : (window.speechSynthesis || null);
+    let voix = !!(synth || audioEl), cur = 0, playing = false, run = 0;
     const plain = t => t.replace(/\*/g, '');
     const est = t => 700 + plain(t).length * 62;
-    const total = o.scenes.reduce((a, sc) => a + est(sc.dit) + 600, 0);
+    const dureeScene = i => (o.durees && o.durees[i] ? o.durees[i] * 1000 : est(o.scenes[i].dit));
+    const total = o.scenes.reduce((a, sc, i) => a + dureeScene(i) + 600, 0);
     let head = null, clock = null;
     if (o.titre) {
       head = el('div', { class: 'vid-head' });
@@ -194,7 +199,7 @@
     const bPrev = el('button', { class: 'a-btn ghost', type: 'button', 'aria-label': 'Étape précédente' }, '◀');
     const bNext = el('button', { class: 'a-btn ghost', type: 'button', 'aria-label': 'Étape suivante' }, '▶▶');
     const bVoix = el('button', { class: 'a-btn ghost', type: 'button', 'aria-pressed': String(voix) }, voix ? 'Voix off : oui' : 'Voix off : indisponible');
-    if (!synth) bVoix.disabled = true;
+    if (!voix) bVoix.disabled = true;
     const pos = el('span', { class: 'a-note' });
     row.append(bPlay, bPrev, bNext);
     if (o.voix !== false) row.appendChild(bVoix);
@@ -233,7 +238,34 @@
       const b = BADGES[o.scenes[i].k];
       if (b) { badge.hidden = false; badge.textContent = b[0]; badge.className = 'vid-badge ' + b[1]; } else badge.hidden = true;
     }
-    function remainingFrom(i) { return o.scenes.slice(i).reduce((a, sc) => a + est(sc.dit) + 600, 0); }
+    function remainingFrom(i) { return o.scenes.slice(i).reduce((a, sc, k) => a + dureeScene(i + k) + 600, 0); }
+    // lecture d'un fichier audio ; les mots s'allument au fil de l'audio
+    function sayAudio(i, my) {
+      const url = audioUrl(i);
+      return new Promise(ok => {
+        let done = false;
+        const nw = () => words.length;
+        const fin = () => { if (done) return; done = true; audioEl.ontimeupdate = audioEl.onended = audioEl.onerror = null; clearTimeout(safety); if (my === run) light(nw()); ok(); };
+        const safety = setTimeout(fin, dureeScene(i) * 1.6 + 3000);
+        audioEl.ontimeupdate = () => { if (my !== run) return; const d = audioEl.duration || dureeScene(i) / 1000; light(Math.ceil(nw() * Math.min(1, audioEl.currentTime / Math.max(0.1, d - 0.25)))); };
+        audioEl.onended = fin;
+        audioEl.onerror = () => { // fichier introuvable : on laisse le sous-titre le temps de le lire
+          audioEl.onerror = null; const t0 = performance.now();
+          const k = setInterval(() => { if (my !== run || done) return clearInterval(k); light(Math.ceil(nw() * (performance.now() - t0) / dureeScene(i))); }, 150);
+          setTimeout(() => { clearInterval(k); fin(); }, dureeScene(i));
+        };
+        if (!audioEl.src.endsWith(url)) audioEl.src = url;
+        const p = audioEl.play();
+        if (p && p.catch) p.catch(() => { if (!done && audioEl.onerror) audioEl.onerror(); });
+      });
+    }
+    function sayTimed(i, my) {
+      const t0 = performance.now(), d = dureeScene(i);
+      return new Promise(ok => {
+        const k = setInterval(() => { if (my !== run) { clearInterval(k); return; } light(Math.ceil(words.length * (performance.now() - t0) / d)); }, 150);
+        setTimeout(() => { clearInterval(k); if (my === run) light(words.length); ok(); }, ctx.reduce ? 400 : d);
+      });
+    }
     function showClock(ms) { if (clock) clock.textContent = '⏱ ' + Math.max(0, Math.round(ms / 1000)) + ' s'; }
     showClock(total);
 
@@ -267,11 +299,11 @@
       if (o.base) o.base(s);
       for (let j = 0; j < cur; j++) if (o.scenes[j].draw) await o.scenes[j].draw(s, fast);
     }
-    function stopVoice() { if (synth) synth.cancel(); }
+    function stopVoice() { if (synth) synth.cancel(); if (audioEl) { audioEl.pause(); audioEl.ontimeupdate = null; } }
     let clockTimer = null;
     function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
     async function play(from) {
-      const my = ++run; ctx.reset(); stopVoice(); stopClock();
+      const my = ++run; ctx.reset(); if (synth) synth.cancel(); stopClock(); // l'audio lancé au clic continue
       playing = true; bPlay.textContent = '⏸ Pause';
       await prefix(from);
       for (let i = cur; i < o.scenes.length; i++) {
@@ -280,7 +312,7 @@
         const t0 = performance.now(), rem = remainingFrom(i);
         stopClock(); showClock(rem);
         clockTimer = setInterval(() => showClock(rem - (performance.now() - t0)), 250);
-        await Promise.all([o.scenes[i].draw ? o.scenes[i].draw(s, ctx) : null, say(o.scenes[i].dit, my)]);
+        await Promise.all([o.scenes[i].draw ? o.scenes[i].draw(s, ctx) : null, (audioEl ? (voix ? sayAudio(i, my) : sayTimed(i, my)) : say(o.scenes[i].dit, my))]);
         if (my !== run) return;
         await ctx.wait(600);
       }
@@ -298,8 +330,11 @@
       bPlay.textContent = '▶ Lire à partir d\'ici';
     }
     bPlay.addEventListener('click', () => {
-      if (playing) pause();
-      else play(bPlay.textContent.startsWith('↺') ? 0 : cur);
+      if (playing) { pause(); return; }
+      const from = bPlay.textContent.startsWith('↺') ? 0 : cur;
+      // Safari et Chrome n'autorisent le son que s'il démarre pendant le clic : on lance l'audio tout de suite
+      if (audioEl && voix) { const u = audioUrl(from); if (!audioEl.src.endsWith(u)) audioEl.src = u; else audioEl.currentTime = 0; const p = audioEl.play(); if (p && p.catch) p.catch(() => {}); }
+      play(from);
     });
     bPrev.addEventListener('click', () => still(cur - 1));
     bNext.addEventListener('click', () => still(cur + 1));
@@ -370,7 +405,7 @@
       return c.tween(380, t => g.setAttribute('opacity', t));
     }
     film(body, ctx, {
-      w: W, h: H, titre: cfg.titre, chute: cfg.chute,
+      w: W, h: H, titre: cfg.titre, chute: cfg.chute, audio: cfg.audio, durees: cfg.durees,
       base: cfg.base,
       scenes: cfg.scenes.map(sc => ({
         k: sc.k, dit: sc.dit,

@@ -3,6 +3,7 @@
  "description": "Pour quelqu'un qui part de zéro. On part du problème qui a fait naître le réseau, puis on le construit étape par étape : chaque nouveau problème (plus de machines, d'autres réseaux, des intrus…) amène la solution suivante. Onze chapitres, des animations et des vidéos commentées, et deux chapitres pour travailler en entreprise : les tâches courantes et le dépannage.",
  "scripts": [
   "animations.js",
+  "audio/voix.js",
   "videos.js"
  ],
  "parties": [
