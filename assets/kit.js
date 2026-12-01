@@ -171,12 +171,15 @@
     nom: ['Le vrai nom', 'b-nom'], vecu: ['Dans ta vie', 'b-vecu'], bravo: ['Bravo', 'b-ok'] };
   function film(body, ctx, o) {
     const W = o.w || 640, H = o.h || 300;
-    // voix enregistrée (fichiers audio) si o.audio est fourni ; sinon synthèse vocale du navigateur
+    // voix off : synthèse vocale du navigateur en priorité (meilleure voix française disponible) ;
+    // la voix enregistrée (o.audio) sert de secours si le navigateur n'a pas de voix française ou ne parle pas
     const audioEl = o.voix !== false && o.audio ? new Audio() : null;
-    if (audioEl) audioEl.preload = 'auto';
+    if (audioEl) audioEl.preload = 'none';
     const audioUrl = i => o.audio + (i + 1) + '.mp3';
-    const synth = o.voix === false || audioEl ? null : (window.speechSynthesis || null);
+    const synth = o.voix === false ? null : (window.speechSynthesis || null);
     let voix = !!(synth || audioEl), cur = 0, playing = false, run = 0;
+    let mode = synth ? 'synth' : (audioEl ? 'audio' : 'muet'); // 'synth' | 'audio' | 'muet'
+    const keep = []; // garde les phrases en mémoire : sinon Chrome peut les jeter et ne jamais signaler la fin
     const plain = t => t.replace(/\*/g, '');
     const est = t => 700 + plain(t).length * 62;
     const dureeScene = i => (o.durees && o.durees[i] ? o.durees[i] * 1000 : est(o.scenes[i].dit));
@@ -209,8 +212,11 @@
     let voiceFr = null;
     function pickVoice() {
       if (!synth) return;
-      const vs = synth.getVoices().filter(v => /^fr/i.test(v.lang));
-      voiceFr = vs.find(v => /fr-FR/i.test(v.lang) && /google|natural|online|amelie|thomas|audrey|marie|denise|henri/i.test(v.name)) || vs.find(v => /fr-FR/i.test(v.lang)) || vs[0] || null;
+      const all = synth.getVoices();
+      const vs = all.filter(v => /^fr/i.test(v.lang));
+      const score = v => (/fr-FR/i.test(v.lang) ? 4 : 0) + (/natural|online|neural|premium|enhanced|amélie|amelie|thomas|denise|henri|vivienne|remy/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+      voiceFr = vs.sort((a, b) => score(b) - score(a))[0] || null;
+      if (all.length && !voiceFr && mode === 'synth') mode = audioEl ? 'audio' : 'muet'; // aucune voix française
     }
     pickVoice();
     if (synth && 'onvoiceschanged' in synth) synth.addEventListener('voiceschanged', pickVoice);
@@ -269,27 +275,39 @@
     function showClock(ms) { if (clock) clock.textContent = '⏱ ' + Math.max(0, Math.round(ms / 1000)) + ' s'; }
     showClock(total);
 
+    // synthèse du navigateur, phrase par phrase ; renvoie 'muet' si le navigateur ne démarre pas la voix
     function say(text, my) {
       const phrases = plain(text).match(/[^.!?…]+[.!?…]*/g) || [plain(text)];
-      let offset = 0;
-      return phrases.reduce((p, ph) => p.then(() => {
-        if (my !== run) return;
+      let offset = 0, stop = false;
+      return phrases.reduce((p, ph) => p.then(r => {
+        if (my !== run || stop || r === 'muet') return r;
         const n = (ph.trim().match(/\S+/g) || []).length, base = offset; offset += n;
         const e = est(ph) - 700;
-        let k = 0;
-        const tick = setInterval(() => { if (my !== run) return clearInterval(tick); k++; light(base + k); }, Math.max(120, e / Math.max(1, n)));
+        let k = 0, tick = null;
+        const startTick = () => { if (!tick) tick = setInterval(() => { if (my !== run) return clearInterval(tick); k++; light(base + k); }, Math.max(120, e / Math.max(1, n))); };
         const finish = () => { clearInterval(tick); if (my === run) light(base + n); };
-        if (!voix || !synth) return new Promise(ok => setTimeout(() => { finish(); ok(); }, ctx.reduce ? 400 : est(ph)));
         return new Promise(ok => {
           const u = new SpeechSynthesisUtterance(ph.trim());
-          u.lang = 'fr-FR'; if (voiceFr) u.voice = voiceFr; u.rate = 1;
-          let done = false; const fin = () => { if (!done) { done = true; finish(); ok(); } };
-          u.onend = fin; u.onerror = fin;
-          u.onboundary = ev => { if (ev.name === 'word') { const before = ph.trim().slice(0, ev.charIndex).match(/\S+/g); light(base + (before ? before.length : 0) + 1); } };
-          setTimeout(fin, est(ph) * 2.2 + 2000); // filet de sécurité si le navigateur ne signale pas la fin
+          u.lang = (voiceFr && voiceFr.lang) || 'fr-FR'; if (voiceFr) u.voice = voiceFr; u.rate = 1;
+          keep.push(u); if (keep.length > 20) keep.shift();
+          let done = false, started = false;
+          const fin = () => { if (!done) { done = true; clearTimeout(watch); clearTimeout(safety); finish(); ok(); } };
+          u.onstart = () => { started = true; startTick(); };
+          u.onend = fin; u.onerror = ev => { if (!started && ev && ev.error !== 'interrupted' && ev.error !== 'canceled') { done = true; clearTimeout(watch); clearTimeout(safety); clearInterval(tick); stop = true; ok('muet'); } else fin(); };
+          u.onboundary = ev => { if (ev.name === 'word') { startTick(); clearInterval(tick); const before = ph.trim().slice(0, ev.charIndex).match(/\S+/g); light(base + (before ? before.length : 0) + 1); } };
+          // si rien n'a démarré au bout de 2,5 s, la voix du navigateur est absente : on passe à la voix enregistrée
+          const watch = setTimeout(() => { if (!started && !synth.speaking && !done) { done = true; clearTimeout(safety); synth.cancel(); stop = true; ok('muet'); } else if (!started) startTick(); }, 2500);
+          const safety = setTimeout(fin, est(ph) * 2.2 + 3000); // filet de sécurité si le navigateur ne signale pas la fin
+          if (synth.paused) synth.resume();
           synth.speak(u);
         });
       }), Promise.resolve());
+    }
+    async function sayScene(i, my) {
+      if (!voix || mode === 'muet') return sayTimed(i, my);
+      if (mode === 'audio') return sayAudio(i, my);
+      const r = await say(o.scenes[i].dit, my);
+      if (r === 'muet' && my === run) { mode = audioEl ? 'audio' : 'muet'; renderSub(i, false); return sayScene(i, my); }
     }
     // version instantanée du contexte : les scènes déjà vues se redessinent dans leur état final
     const fast = { reduce: true, tween(ms, f) { f(1); return Promise.resolve(); }, wait() { return Promise.resolve(); } };
@@ -303,7 +321,7 @@
     let clockTimer = null;
     function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
     async function play(from) {
-      const my = ++run; ctx.reset(); if (synth) synth.cancel(); stopClock(); // l'audio lancé au clic continue
+      const my = ++run; ctx.reset(); stopClock(); // la voix lancée au clic continue
       playing = true; bPlay.textContent = '⏸ Pause';
       await prefix(from);
       for (let i = cur; i < o.scenes.length; i++) {
@@ -312,7 +330,7 @@
         const t0 = performance.now(), rem = remainingFrom(i);
         stopClock(); showClock(rem);
         clockTimer = setInterval(() => showClock(rem - (performance.now() - t0)), 250);
-        await Promise.all([o.scenes[i].draw ? o.scenes[i].draw(s, ctx) : null, (audioEl ? (voix ? sayAudio(i, my) : sayTimed(i, my)) : say(o.scenes[i].dit, my))]);
+        await Promise.all([o.scenes[i].draw ? o.scenes[i].draw(s, ctx) : null, sayScene(i, my)]);
         if (my !== run) return;
         await ctx.wait(600);
       }
@@ -333,7 +351,12 @@
       if (playing) { pause(); return; }
       const from = bPlay.textContent.startsWith('↺') ? 0 : cur;
       // Safari et Chrome n'autorisent le son que s'il démarre pendant le clic : on lance l'audio tout de suite
-      if (audioEl && voix) { const u = audioUrl(from); if (!audioEl.src.endsWith(u)) audioEl.src = u; else audioEl.currentTime = 0; const p = audioEl.play(); if (p && p.catch) p.catch(() => {}); }
+      if (voix && mode === 'synth') { // débloque la synthèse pendant le clic (Chrome, Safari)
+        synth.cancel(); if (synth.paused) synth.resume();
+        pickVoice();
+        const u = new SpeechSynthesisUtterance(' '); u.volume = 0; keep.push(u); synth.speak(u);
+      }
+      if (voix && mode === 'audio') { const u = audioUrl(from); if (!audioEl.src.endsWith(u)) audioEl.src = u; else audioEl.currentTime = 0; const p = audioEl.play(); if (p && p.catch) p.catch(() => {}); }
       play(from);
     });
     bPrev.addEventListener('click', () => still(cur - 1));
