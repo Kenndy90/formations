@@ -1,0 +1,92 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> le réseau marche, mais il est pénible. Il faut configurer chaque machine à la main et retenir des adresses en chiffres. Les humains veulent brancher et taper « google.fr ».</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> comment une machine reçoit son adresse toute seule, comment un nom devient une adresse IP, et tout ce qui se passe, dans l'ordre, quand tu tapes une adresse web.</p>
+<p><strong>Pour que le réseau soit facile à utiliser :</strong></p>
+<ol>
+<li>un serveur <strong>DHCP</strong> distribue automatiquement l'adresse IP, le masque, la passerelle et le DNS à chaque machine qui arrive ;</li>
+<li>un serveur <strong>DNS</strong> traduit les noms (google.fr) en adresses IP ;</li>
+<li>des protocoles d'application (<strong>HTTP</strong> pour le web, <strong>SMTP</strong> et <strong>IMAP</strong> pour le courriel, <strong>SMB</strong> pour les fichiers) définissent ce que les programmes se disent.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">5.1</span>Recevoir son adresse automatiquement : DHCP</h2>
+<p>Dans une entreprise de 300 postes, configurer à la main l'adresse IP, le masque et la passerelle de chaque PC prend des jours. Et si tu donnes deux fois la même adresse, les deux machines ne marchent plus (on appelle ça un <strong>conflit d'adresses</strong>). Sans parler des visiteurs qui arrivent avec leur téléphone.</p>
+<p>Solution : un serveur, souvent la box ou le routeur lui-même, qui <strong>prête</strong> les adresses. C'est le <strong>serveur DHCP</strong> (Dynamic Host Configuration Protocol). Quand une machine se branche, elle ne connaît rien, même pas l'adresse du serveur. Alors l'échange se fait en quatre messages, par broadcast :</p>
+<ol>
+<li><strong>Discover</strong> (le PC, à tout le monde) : « Je suis nouveau, y a-t-il un serveur DHCP ? »</li>
+<li><strong>Offer</strong> (le serveur) : « Je te propose 192.168.1.42. »</li>
+<li><strong>Request</strong> (le PC) : « D'accord, je prends 192.168.1.42. »</li>
+<li><strong>Ack</strong> (le serveur) : « C'est noté, elle est à toi pour 24 heures. Ton masque est /24, ta passerelle 192.168.1.1, ton DNS 192.168.1.1. »</li>
+</ol>
+<p>Pour retenir l'ordre : <strong>D-O-R-A</strong>, comme le prénom. L'adresse est <strong>louée</strong> pour une durée appelée le <strong>bail</strong>. Avant la fin, la machine demande à prolonger. Si elle part, l'adresse revient au stock, qu'on appelle la <strong>plage</strong> (ou pool) d'adresses.</p>
+<figure class="anim" data-anim="dhcp"></figure>
+<aside class="encadre repere"><p><strong>À retenir pour le dépannage :</strong> si un PC n'obtient aucune réponse du serveur DHCP, Windows se donne tout seul une adresse qui commence par <code>169.254</code>. Si tu vois cette adresse, tu sais tout de suite que le DHCP n'a pas répondu (chapitre 10).</p></aside>
+<p>Les équipements qui doivent toujours être au même endroit (imprimantes, serveurs, routeurs) gardent une adresse fixe. Soit on la configure à la main (<strong>adresse statique</strong>), soit on demande au serveur DHCP de toujours donner la même adresse à cette MAC (<strong>réservation</strong>).</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> chaque machine a son adresse. Mais personne ne retient <code>142.250.75.238</code>. On veut taper « google.fr ». Qui fait la traduction ?</p></aside>
+
+<h2><span class="sp">5.2</span>Des noms plutôt que des numéros : DNS</h2>
+<p>Dans ton téléphone, tu appelles « Maman », pas « 06 12 34 56 78 ». Ton répertoire fait la traduction. Sur Internet, l'annuaire s'appelle le <strong>DNS</strong> (Domain Name System). Il traduit un <strong>nom de domaine</strong> (<code>www.wikipedia.org</code>) en adresse IP.</p>
+<p>Un seul annuaire pour des centaines de millions de noms serait trop gros. Alors le DNS est découpé en étages, et on lit le nom de droite à gauche :</p>
+<ul>
+<li>la <strong>racine</strong> (le point invisible à la fin du nom) connaît les responsables de chaque terminaison ;</li>
+<li>les serveurs de la terminaison <code>.org</code> connaissent le responsable de <code>wikipedia.org</code> ;</li>
+<li>le serveur de <code>wikipedia.org</code> connaît l'adresse de <code>www.wikipedia.org</code>.</li>
+</ul>
+<p>Ton PC ne fait pas ce tour lui-même. Il demande à <strong>son serveur DNS</strong> (celui donné par le DHCP, souvent la box ou le serveur de l'entreprise). Celui-ci fait le tour des étages pour lui, puis <strong>garde la réponse en mémoire</strong> un moment, pour répondre tout de suite la fois suivante. Cette mémoire s'appelle le <strong>cache</strong>.</p>
+<figure class="anim" data-anim="dns"></figure>
+<p>Le DNS stocke plusieurs sortes de fiches, appelées <strong>enregistrements</strong>. Les trois à connaître :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Type</p></th><th><p>Ce qu'il dit</p></th><th><p>Exemple</p></th></tr>
+<tr><td><p>A</p></td><td><p>Ce nom a cette adresse IPv4 (AAAA pour IPv6)</p></td><td><p><code>intranet.societe.fr → 10.0.0.20</code></p></td></tr>
+<tr><td><p>CNAME</p></td><td><p>Ce nom est un surnom d'un autre nom</p></td><td><p><code>www.societe.fr → societe.fr</code></p></td></tr>
+<tr><td><p>MX</p></td><td><p>Le serveur qui reçoit les courriels de ce domaine</p></td><td><p><code>societe.fr → mail.societe.fr</code></p></td></tr>
+</table></div>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> on a tous les morceaux : adresse automatique, traduction des noms, routage, TCP. Que se passe-t-il, dans l'ordre, quand tu tapes une adresse web et que tu appuies sur Entrée ?</p></aside>
+
+<h2><span class="sp">5.3</span>Ce qui se passe quand tu tapes une adresse web</h2>
+<p>Le web fonctionne avec le protocole <strong>HTTP</strong> (HyperText Transfer Protocol), ou <strong>HTTPS</strong> quand il est chiffré (le S veut dire sécurisé, chapitre 6). Le principe est simple : ton navigateur, le <strong>client</strong>, envoie une <strong>requête</strong> (« donne-moi la page /accueil »), et la machine qui héberge le site, le <strong>serveur</strong>, renvoie une <strong>réponse</strong> avec un code et le contenu.</p>
+<p>Codes de réponse à connaître : <strong>200</strong> = OK ; <strong>301</strong> = la page a déménagé ; <strong>404</strong> = page introuvable ; <strong>403</strong> = accès interdit ; <strong>500</strong> = erreur du serveur.</p>
+<p>Regarde maintenant tout ce cours mis bout à bout. Cette animation est le résumé des chapitres 1 à 5.</p>
+<figure class="anim" data-anim="film-web"></figure>
+<ol>
+<li>Ton PC a déjà reçu son adresse, son masque, sa passerelle et son DNS par <strong>DHCP</strong>.</li>
+<li>Le navigateur demande au <strong>DNS</strong> l'adresse IP de <code>www.exemple.fr</code>.</li>
+<li>L'adresse est dans un autre réseau (<strong>masque</strong>) : le paquet ira à la <strong>passerelle</strong>, dont on trouve la MAC par <strong>ARP</strong>.</li>
+<li>Le navigateur ouvre une connexion <strong>TCP</strong> vers le port <strong>443</strong> : poignée de main SYN, SYN-ACK, ACK.</li>
+<li>Il installe le chiffrement <strong>HTTPS</strong>, puis envoie la requête HTTP.</li>
+<li>Chaque morceau part en <strong>bits</strong>, en <strong>signal</strong>, passe le <strong>switch</strong>, la <strong>box</strong> (qui fait la <strong>NAT</strong>), puis de <strong>routeur</strong> en routeur.</li>
+<li>Le serveur répond « 200 OK » avec la page, et ton navigateur l'affiche.</li>
+</ol>
+<p>Tout cela prend en général moins d'une demi-seconde.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le web n'est pas le seul service. Comment marchent le courriel et le partage de fichiers, les deux autres choses qu'on te demandera tous les jours en entreprise ?</p></aside>
+
+<h2><span class="sp">5.4</span>Courriel et partage de fichiers</h2>
+<p><strong>Le courriel</strong> fonctionne comme la poste, avec deux protocoles différents :</p>
+<ul>
+<li>pour <strong>envoyer</strong> : <strong>SMTP</strong>. Ton logiciel de messagerie dépose le courriel chez ton serveur, qui le transmet au serveur du destinataire (trouvé grâce à l'enregistrement DNS <strong>MX</strong>) ;</li>
+<li>pour <strong>lire</strong> : <strong>IMAP</strong>. Tes courriels restent sur le serveur, et tous tes appareils voient la même boîte.</li>
+</ul>
+<p>En entreprise, on utilise souvent une messagerie en ligne (Microsoft 365, Google Workspace) qui fait tout cela pour toi, mais les mots SMTP, IMAP et MX reviennent dans les problèmes (« mes mails partent en spam », « je ne reçois plus rien »).</p>
+<p><strong>Le partage de fichiers</strong> : en entreprise, les documents communs sont sur un <strong>serveur de fichiers</strong> ou un <strong>NAS</strong> (un boîtier plein de disques, branché au réseau). Sous Windows, on y accède par un chemin du type <code>\\serveur\compta</code>, avec le protocole <strong>SMB</strong> (port 445). On le relie souvent à une lettre, par exemple <code>Z:</code> : c'est un <strong>lecteur réseau</strong>. Pour transférer des fichiers vers un site web ou un équipement, on utilise aussi <strong>SFTP</strong> (transfert sécurisé, sur le port 22).</p>
+
+<h2>Ce qu'il faut retenir du chapitre 5</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Mot</p></th><th><p>En une phrase</p></th></tr>
+<tr><td><p>DHCP (DORA)</p></td><td><p>Distribue automatiquement IP, masque, passerelle et DNS, pour une durée (le bail).</p></td></tr>
+<tr><td><p>169.254.x.x</p></td><td><p>Adresse que se donne Windows quand le DHCP ne répond pas.</p></td></tr>
+<tr><td><p>DNS</p></td><td><p>L'annuaire qui traduit un nom en adresse IP.</p></td></tr>
+<tr><td><p>Enregistrements A, CNAME, MX</p></td><td><p>Nom → IP ; surnom ; serveur de courriel.</p></td></tr>
+<tr><td><p>HTTP / HTTPS</p></td><td><p>Le protocole du web, requête et réponse (200, 404…).</p></td></tr>
+<tr><td><p>SMTP / IMAP</p></td><td><p>Envoyer / lire le courriel.</p></td></tr>
+<tr><td><p>SMB, lecteur réseau</p></td><td><p>Partage de fichiers Windows, \\serveur\dossier.</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Remets dans l'ordre les messages DHCP : Request, Offer, Ack, Discover.</p></li>
+<li><p>Un PC a l'adresse <code>169.254.12.7</code>. Que s'est-il passé ?</p></li>
+<li><p>Le site <code>intranet.societe.fr</code> ne s'ouvre pas, mais <code>http://10.0.0.20</code> fonctionne. Quel service est en cause ?</p></li>
+<li><p>Un site répond « 404 ». Est-ce un problème de réseau ?</p></li>
+</ol>
+<p><em>Réponses : 1. Discover, Offer, Request, Ack (DORA). 2. Il n'a reçu aucune réponse du serveur DHCP ; il faut chercher pourquoi (câble, serveur DHCP, plage pleine). 3. Le DNS : la machine marche, mais la traduction du nom ne se fait pas. 4. Non : le réseau a bien amené la requête jusqu'au serveur, qui a répondu ; c'est la page demandée qui n'existe pas.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 6 :</strong> le réseau est maintenant simple et pratique. Mais tous ces messages traversent des câbles, des ondes Wi-Fi et des routeurs qui ne t'appartiennent pas. Un jour, on se rend compte que des intrus peuvent lire les messages, se faire passer pour quelqu'un d'autre ou entrer dans le réseau. Comment protéger ce qu'on veut garder confidentiel ?</p></aside>

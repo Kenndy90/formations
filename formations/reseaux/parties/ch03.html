@@ -1,0 +1,119 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> les switchs relient les machines d'un même lieu. Mais le monde compte des millions de réseaux locaux. Comment un message sort-il de chez toi pour atteindre une machine dans un autre réseau, à l'autre bout du monde ?</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> lire une adresse IP, dire si une machine est « chez toi » ou « ailleurs », et expliquer comment un routeur fait passer un message d'un réseau à l'autre jusqu'à destination.</p>
+<p><strong>Pour qu'un message atteigne une machine d'un autre réseau :</strong></p>
+<ol>
+<li>chaque machine reçoit une <strong>adresse IP</strong>, qui dit dans quel réseau elle se trouve, comme une adresse postale ;</li>
+<li>l'expéditeur compare l'adresse du destinataire à la sienne grâce au <strong>masque</strong> : même réseau ou pas ?</li>
+<li>si le destinataire est ailleurs, le message est confié à la <strong>passerelle</strong>, un <strong>routeur</strong> ;</li>
+<li>de routeur en routeur, chacun consulte sa <strong>table de routage</strong> pour choisir la prochaine étape, jusqu'au réseau du destinataire.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">3.1</span>Pourquoi l'adresse MAC ne suffit plus</h2>
+<p>L'adresse MAC, c'est comme ton nom et ton prénom. Très utile dans une salle de classe : le prof appelle « Moussa Diallo » et Moussa lève la main. Mais si je te donne juste « Moussa Diallo » et que je te demande de lui envoyer une lettre, tu ne peux pas : <strong>un nom ne dit pas où habite la personne</strong>.</p>
+<p>C'est pareil pour les machines. L'adresse MAC est choisie par l'usine. Une carte fabriquée en Chine peut finir à Dakar ou à Lille. Les adresses MAC des machines d'un même bâtiment n'ont rien en commun. Pour trouver une machine dans le monde, il faudrait un carnet avec les milliards d'adresses MAC et leur emplacement. Impossible.</p>
+<p>Il faut donc une <strong>deuxième adresse</strong>, organisée <strong>par lieu</strong>, comme une adresse postale : pays, ville, rue, numéro. Les machines d'un même réseau doivent avoir des adresses qui se ressemblent.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> à quoi ressemble cette adresse « par lieu » ?</p></aside>
+
+<h2><span class="sp">3.2</span>L'adresse IP, une adresse postale pour machines</h2>
+<p>Cette adresse s'appelle l'<strong>adresse IP</strong> (IP = Internet Protocol). Dans sa version la plus répandue, l'<strong>IPv4</strong>, elle fait 32 bits, soit 4 octets. On l'écrit avec 4 nombres de 0 à 255 séparés par des points :</p>
+<p style="text-align:center"><code>192.168.1.25</code></p>
+<p>Elle a deux parties, comme une adresse postale :</p>
+<ul>
+<li><strong>la partie réseau</strong> : la « rue ». Toutes les machines du même réseau local ont la même. Ici <code>192.168.1</code>.</li>
+<li><strong>la partie machine</strong> : le « numéro dans la rue ». Unique dans ce réseau. Ici <code>25</code>.</li>
+</ul>
+<p>Contrairement à l'adresse MAC, l'adresse IP n'est pas gravée : <strong>on la donne</strong> à la machine selon le réseau où elle est branchée. Si tu emportes ton portable du bureau à la maison, son adresse MAC reste la même, mais son adresse IP change. Comme toi : ton nom ne change pas quand tu déménages, ton adresse si.</p>
+<aside class="encadre repere"><p><strong>Deux adresses, deux rôles.</strong> L'adresse MAC sert à livrer <em>dans la rue</em> (le réseau local, par le switch). L'adresse IP sert à trouver <em>la bonne rue</em> dans le monde (entre les réseaux, par les routeurs). Un message porte toujours les deux.</p></aside>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> où s'arrête la partie « rue » et où commence la partie « numéro » ? Dans <code>192.168.1.25</code>, c'est <code>192.168.1</code> ; mais dans d'autres réseaux, la rue est plus courte ou plus longue. Comment la machine le sait-elle ?</p></aside>
+
+<h2><span class="sp">3.3</span>Le masque : le destinataire est-il chez moi ou ailleurs ?</h2>
+<p>On donne à la machine, en plus de son adresse, un <strong>masque</strong> (masque de sous-réseau). Le masque dit combien de bits, en partant de la gauche, forment la partie réseau. Il s'écrit de deux façons :</p>
+<ul>
+<li><code>255.255.255.0</code> : les 3 premiers octets (255 = 8 bits à 1) sont la partie réseau ;</li>
+<li>ou plus court : <code>/24</code>, car 3 × 8 = 24 bits de réseau.</li>
+</ul>
+<p>Donc <code>192.168.1.25/24</code> veut dire : « je suis la machine 25 de la rue 192.168.1 ». Les adresses de ma rue vont de <code>192.168.1.0</code> à <code>192.168.1.255</code>. Deux sont réservées : la première (<code>.0</code>) désigne la rue elle-même (l'<strong>adresse du réseau</strong>), la dernière (<code>.255</code>) veut dire « toute la rue » (l'<strong>adresse de broadcast</strong>). Il reste 254 adresses pour les machines.</p>
+<p>À quoi sert le masque ? À répondre à <strong>la question que toute machine se pose avant d'envoyer</strong> : « le destinataire est-il dans ma rue ? ». Elle garde la partie réseau de sa propre adresse, et celle de l'adresse du destinataire, puis compare :</p>
+<ul>
+<li><strong>pareil</strong> → il est chez moi, je lui envoie directement par le switch ;</li>
+<li><strong>différent</strong> → il est ailleurs, je dois confier le message à quelqu'un qui sait sortir de la rue.</li>
+</ul>
+<figure class="anim" data-anim="chez-moi"></figure>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le destinataire est ailleurs. Mais à qui confier le message pour qu'il sorte de la rue ?</p></aside>
+
+<h2><span class="sp">3.4</span>Le routeur et la passerelle</h2>
+<p>Il faut une machine branchée sur <strong>deux rues à la fois</strong>, et qui accepte de faire passer les messages de l'une à l'autre. Cette machine s'appelle un <strong>routeur</strong>. Ta box Internet est un routeur : une patte dans ton réseau de maison, une patte vers l'opérateur.</p>
+<p>Pour chaque machine, le routeur de sa rue est la « porte de sortie ». On l'appelle la <strong>passerelle par défaut</strong> (default gateway). C'est l'une des trois informations qu'on donne à toute machine :</p>
+<ol>
+<li>son <strong>adresse IP</strong> (ex. <code>192.168.1.25</code>) ;</li>
+<li>son <strong>masque</strong> (ex. <code>/24</code>) ;</li>
+<li>sa <strong>passerelle</strong> (ex. <code>192.168.1.1</code>, la box).</li>
+</ol>
+<p>Le message vers un autre réseau est mis dans une enveloppe IP, qu'on appelle un <strong>paquet</strong>. Le paquet porte l'adresse IP de l'expéditeur et celle du destinataire final. Puis ce paquet est lui-même glissé dans une trame (chapitre 2), adressée à la MAC du routeur. Regarde bien dans l'animation ce qui change et ce qui ne change pas en chemin.</p>
+<figure class="anim" data-anim="film-routeur"></figure>
+<aside class="encadre repere"><p><strong>La règle d'or du voyage :</strong> les adresses IP (expéditeur et destinataire final) <strong>ne changent pas</strong> du début à la fin. Les adresses MAC, elles, <strong>changent à chaque étape</strong>, car elles ne servent qu'à traverser une rue. Comme une lettre : l'adresse sur l'enveloppe ne change pas, mais le facteur, lui, change à chaque centre de tri.</p></aside>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> pour envoyer la trame au routeur, il faut l'adresse MAC du routeur. Or on ne connaît que son adresse IP (<code>192.168.1.1</code>). Comment trouver une adresse MAC quand on connaît l'adresse IP ?</p></aside>
+
+<h2><span class="sp">3.5</span>Retrouver la MAC à partir de l'IP : ARP</h2>
+<p>Tu es dans une salle. Tu connais le numéro de place de quelqu'un, mais pas son visage. Que fais-tu ? Tu cries : « Qui est à la place 1 ? ». La personne lève la main : « C'est moi ! ».</p>
+<p>La machine fait exactement ça :</p>
+<ol>
+<li>Elle envoie un <strong>broadcast</strong> (à <code>FF:FF:FF:FF:FF:FF</code>, tout le monde) : « Qui a l'adresse IP 192.168.1.1 ? Réponds à 3C:52:82:1A:9F:04 ».</li>
+<li>Toutes les machines de la rue l'entendent. Seule celle qui a cette IP répond, directement : « C'est moi, ma MAC est 00:1E:58:AA:01:02 ».</li>
+<li>La machine note la réponse dans un petit carnet, pour ne pas redemander à chaque message.</li>
+</ol>
+<p>Ce protocole s'appelle <strong>ARP</strong> (Address Resolution Protocol) et le carnet s'appelle la <strong>table ARP</strong>. Tu peux voir la tienne avec la commande <code>arp -a</code> (chapitre 8).</p>
+<figure class="anim" data-anim="arp"></figure>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le routeur a reçu le paquet. Mais il est peut-être relié à cinq autres réseaux. Lequel prendre pour aller vers Paris ?</p></aside>
+
+<h2><span class="sp">3.6</span>Choisir la route : la table de routage</h2>
+<p>Le routeur a un tableau, comme les panneaux à un carrefour : « Paris → tout droit, Lyon → à gauche ». Ce tableau s'appelle la <strong>table de routage</strong>. Chaque ligne dit : « pour aller vers ce réseau, passe par telle sortie ».</p>
+<div class="table-wrap"><table>
+<tr><th><p>Réseau de destination</p></th><th><p>Passer par</p></th></tr>
+<tr><td><p><code>192.168.1.0/24</code></p></td><td><p>Directement, port « maison » (c'est ma rue)</p></td></tr>
+<tr><td><p><code>10.20.0.0/16</code></p></td><td><p>Routeur voisin <code>172.16.0.2</code></p></td></tr>
+<tr><td><p><code>0.0.0.0/0</code> (tout le reste)</p></td><td><p>Routeur de l'opérateur</p></td></tr>
+</table></div>
+<p>La dernière ligne, <code>0.0.0.0/0</code>, veut dire « n'importe quelle adresse ». C'est la <strong>route par défaut</strong> : si aucune autre ligne ne correspond, on envoie par là. Ta box n'a quasiment que ça : « tout ce qui n'est pas la maison, je le donne à l'opérateur ».</p>
+<p>Si plusieurs lignes correspondent, le routeur choisit <strong>la plus précise</strong>, celle dont le masque est le plus long. Comme un facteur qui préfère « 12 rue des Lilas » à « Paris ».</p>
+<figure class="anim" data-anim="table-routage"></figure>
+<p>Qui remplit ces tables ? Dans un petit réseau, c'est toi, à la main : on parle de <strong>routes statiques</strong>. Dans un grand réseau, les routeurs se parlent et s'échangent leurs routes automatiquement, grâce à des <strong>protocoles de routage</strong> (les plus connus : OSPF dans les entreprises, BGP entre les opérateurs d'Internet). Le paquet saute ainsi de routeur en routeur, en général 10 à 20 sauts, jusqu'au réseau de Moussa. Le dernier routeur fait un ARP dans la rue de Moussa et livre la trame à son téléphone.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> une adresse IPv4 fait 32 bits, ce qui donne environ 4,3 milliards d'adresses. Il y a plus de 15 milliards d'appareils connectés dans le monde. Comment tout le monde peut-il avoir une adresse ?</p></aside>
+
+<h2><span class="sp">3.7</span>Plus assez d'adresses : adresses privées, NAT, IPv6</h2>
+<p>Dès les années 1990, on a vu que les adresses IPv4 allaient manquer. Trois solutions ont été mises en place.</p>
+<p><strong>1. Les adresses privées.</strong> Certaines plages d'adresses sont réservées aux réseaux internes. Tout le monde peut les utiliser chez soi, et elles ne sont jamais utilisées sur Internet :</p>
+<ul>
+<li><code>10.0.0.0</code> à <code>10.255.255.255</code> (<code>10.0.0.0/8</code>)</li>
+<li><code>172.16.0.0</code> à <code>172.31.255.255</code> (<code>172.16.0.0/12</code>)</li>
+<li><code>192.168.0.0</code> à <code>192.168.255.255</code> (<code>192.168.0.0/16</code>) : c'est celle de presque toutes les box.</li>
+</ul>
+<p>Ton PC et celui de ton voisin ont peut-être tous les deux <code>192.168.1.25</code>. Aucun problème : chacun est dans sa maison. Les adresses utilisables sur Internet, uniques au monde, s'appellent les <strong>adresses publiques</strong>. Ta box en a une, donnée par l'opérateur.</p>
+<p><strong>2. La traduction d'adresses (NAT).</strong> Problème : un paquet avec une adresse privée ne peut pas voyager sur Internet, car personne ne saurait où renvoyer la réponse. Alors la box, au moment où le paquet sort, <strong>remplace l'adresse privée de ton PC par sa propre adresse publique</strong>. Elle note dans un carnet qui a envoyé quoi. Quand la réponse revient, elle consulte le carnet et remet la bonne adresse privée. Toute la maison sort donc sur Internet avec une seule adresse publique. Ce mécanisme s'appelle la <strong>NAT</strong> (Network Address Translation).</p>
+<figure class="anim" data-anim="nat"></figure>
+<p><strong>3. Une nouvelle version d'IP : IPv6.</strong> La vraie solution : des adresses beaucoup plus longues, de 128 bits au lieu de 32. Cela fait environ 340 milliards de milliards de milliards de milliards d'adresses : de quoi en donner à chaque grain de sable de la Terre. Elles s'écrivent en hexadécimal, par groupes séparés par « : », par exemple <code>2001:db8:1a2b::25</code> (« :: » remplace une suite de zéros). IPv6 est déjà utilisé par une grande partie des téléphones et des box, en parallèle d'IPv4.</p>
+
+<h2>Ce qu'il faut retenir du chapitre 3</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Mot</p></th><th><p>En une phrase</p></th></tr>
+<tr><td><p>Adresse IP</p></td><td><p>Adresse « par lieu » : partie réseau + partie machine.</p></td></tr>
+<tr><td><p>Masque (/24)</p></td><td><p>Dit combien de bits forment la partie réseau.</p></td></tr>
+<tr><td><p>Paquet</p></td><td><p>Enveloppe IP, avec IP source et IP destination, qui voyage dans des trames.</p></td></tr>
+<tr><td><p>Routeur, passerelle</p></td><td><p>Machine qui relie des réseaux ; la passerelle est la porte de sortie de ta rue.</p></td></tr>
+<tr><td><p>ARP</p></td><td><p>Trouver la MAC qui correspond à une IP, en demandant à tout le monde.</p></td></tr>
+<tr><td><p>Table de routage</p></td><td><p>La liste « pour tel réseau, passe par là » ; 0.0.0.0/0 = route par défaut.</p></td></tr>
+<tr><td><p>Adresse privée, NAT</p></td><td><p>Adresses internes réutilisables ; la box les traduit en son adresse publique.</p></td></tr>
+<tr><td><p>IPv6</p></td><td><p>Nouvelle version d'IP, avec des adresses de 128 bits.</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Ton PC a <code>192.168.1.25/24</code>. Est-ce que <code>192.168.1.200</code> est dans ta rue ? Et <code>192.168.2.10</code> ?</p></li>
+<li><p>Quelles sont les trois informations à donner à un PC pour qu'il puisse aller sur Internet ?</p></li>
+<li><p>Entre ton PC et le serveur à Paris, qu'est-ce qui change à chaque routeur : les adresses IP ou les adresses MAC ?</p></li>
+<li><p><code>172.20.5.4</code> est-elle une adresse privée ou publique ?</p></li>
+</ol>
+<p><em>Réponses : 1. <code>192.168.1.200</code> oui (même partie réseau 192.168.1) ; <code>192.168.2.10</code> non, il faut passer par la passerelle. 2. Une adresse IP, un masque, une passerelle. (On verra au chapitre 5 qu'il faut aussi un serveur DNS.) 3. Les adresses MAC ; les adresses IP restent les mêmes de bout en bout (sauf à la box, où la NAT remplace l'adresse privée par l'adresse publique). 4. Privée : elle est dans la plage 172.16.0.0 à 172.31.255.255.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 4 :</strong> le paquet est arrivé sur le téléphone de Moussa. Mais sur ce téléphone tournent WhatsApp, le navigateur, les mails, une mise à jour… À quel programme le remettre ? Et si un des morceaux du message s'est perdu en route, qui s'en aperçoit ?</p></aside>

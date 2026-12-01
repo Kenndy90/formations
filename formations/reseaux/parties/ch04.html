@@ -1,0 +1,100 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> le paquet arrive sur la bonne machine. Mais sur cette machine tournent plein de programmes, et en chemin des morceaux du message peuvent se perdre ou arriver dans le désordre.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> comment le message est remis au bon programme, comment on s'assure qu'il arrive complet et dans l'ordre, et comment toutes les étapes vues depuis le chapitre 1 s'emboîtent.</p>
+<p><strong>Pour qu'un message arrive au bon programme, complet :</strong></p>
+<ol>
+<li>chaque programme qui attend des messages a un numéro de porte, le <strong>port</strong> ;</li>
+<li>le message est découpé en morceaux numérotés, les <strong>segments</strong> ;</li>
+<li>avec <strong>TCP</strong>, le destinataire confirme chaque morceau reçu, et l'expéditeur renvoie ce qui manque ;</li>
+<li>avec <strong>UDP</strong>, on envoie sans confirmation, pour aller plus vite ;</li>
+<li>chaque étape ajoute son enveloppe autour de la précédente : c'est le <strong>modèle en couches</strong>.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">4.1</span>Plusieurs programmes sur une machine : les ports</h2>
+<p>Pense à un grand immeuble. L'adresse IP, c'est l'adresse de l'immeuble. Mais dans l'immeuble il y a 65 000 appartements. Pour livrer un colis, il faut aussi le <strong>numéro d'appartement</strong>.</p>
+<p>Sur une machine, chaque programme qui attend des messages occupe un « appartement » : un <strong>port</strong>, un numéro de 0 à 65 535. Le message porte donc, en plus des adresses IP, deux numéros de port : celui du programme qui envoie et celui du programme qui doit recevoir.</p>
+<p>Les services les plus courants ont des numéros connus de tous, toujours les mêmes. À retenir, tu les reverras chaque jour en entreprise :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Port</p></th><th><p>Service</p></th><th><p>À quoi il sert</p></th></tr>
+<tr><td><p>80</p></td><td><p>HTTP</p></td><td><p>Pages web non chiffrées</p></td></tr>
+<tr><td><p>443</p></td><td><p>HTTPS</p></td><td><p>Pages web chiffrées (le cadenas)</p></td></tr>
+<tr><td><p>53</p></td><td><p>DNS</p></td><td><p>Traduire un nom en adresse IP (chapitre 5)</p></td></tr>
+<tr><td><p>67 / 68</p></td><td><p>DHCP</p></td><td><p>Donner une adresse IP automatiquement (chapitre 5)</p></td></tr>
+<tr><td><p>25, 587</p></td><td><p>SMTP</p></td><td><p>Envoyer un courriel</p></td></tr>
+<tr><td><p>993</p></td><td><p>IMAPS</p></td><td><p>Lire ses courriels</p></td></tr>
+<tr><td><p>22</p></td><td><p>SSH</p></td><td><p>Se connecter à distance à un équipement, de façon sécurisée</p></td></tr>
+<tr><td><p>3389</p></td><td><p>RDP</p></td><td><p>Bureau à distance Windows</p></td></tr>
+<tr><td><p>445</p></td><td><p>SMB</p></td><td><p>Partage de fichiers Windows</p></td></tr>
+</table></div>
+<p>Le programme qui <em>appelle</em> (ton navigateur) prend, lui, un numéro au hasard au-dessus de 49 152, juste pour la durée de l'échange : ça permet d'ouvrir dix onglets sans mélanger les réponses. Le couple « adresse IP + port » s'appelle une <strong>socket</strong>, et on l'écrit <code>192.168.1.25:443</code>.</p>
+<figure class="anim" data-anim="ports"></figure>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le message est livré au bon programme. Mais Internet est un grand réseau de routeurs pressés. Un routeur trop chargé jette des paquets ; deux paquets peuvent prendre des chemins différents et arriver dans le désordre. Qui s'en rend compte ?</p></aside>
+
+<h2><span class="sp">4.2</span>Des morceaux se perdent : TCP et les accusés de réception</h2>
+<p>Imagine que tu envoies un livre par la poste, page par page, dans 300 enveloppes. Certaines se perdent, d'autres arrivent dans le désordre. Que fais-tu ?</p>
+<ol>
+<li>Tu <strong>numérotes</strong> chaque page.</li>
+<li>Ton ami te <strong>confirme</strong> ce qu'il a reçu : « j'ai tout jusqu'à la page 41 ».</li>
+<li>Si une page n'est pas confirmée au bout d'un moment, tu la <strong>renvoies</strong>.</li>
+<li>Ton ami <strong>remet les pages dans l'ordre</strong> avant de lire.</li>
+</ol>
+<p>C'est exactement ce que fait <strong>TCP</strong> (Transmission Control Protocol). Il découpe le message en morceaux numérotés, appelés <strong>segments</strong>. Le destinataire renvoie des <strong>accusés de réception</strong> (en anglais ACK, pour acknowledgement). Ce qui n'est pas confirmé est renvoyé.</p>
+<p>Avant d'envoyer, TCP vérifie aussi que l'autre est prêt. C'est la <strong>poignée de main en trois temps</strong> :</p>
+<ol>
+<li>Le client : « On peut parler ? » (message appelé <strong>SYN</strong>, pour synchroniser) ;</li>
+<li>Le serveur : « Oui, et toi tu m'entends ? » (<strong>SYN-ACK</strong>) ;</li>
+<li>Le client : « Oui, c'est parti » (<strong>ACK</strong>).</li>
+</ol>
+<p>À la fin, on se dit au revoir avec un message <strong>FIN</strong>. Tant que la poignée de main n'est pas faite, rien ne passe : c'est ce qui permet, en dépannage, de savoir si un service répond (chapitre 10).</p>
+<figure class="anim" data-anim="film-tcp"></figure>
+<p>Dernier talent de TCP : il <strong>adapte sa vitesse</strong>. S'il voit des pertes, il comprend que le réseau est encombré et ralentit, puis réaccélère doucement. Grâce à ça, Internet ne s'écroule pas sous les embouteillages.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> TCP est fiable, mais toutes ces confirmations prennent du temps. Pour un appel vidéo, renvoyer une image vieille d'une seconde ne sert à rien : elle est déjà dépassée. Comment faire quand la vitesse compte plus que la perfection ?</p></aside>
+
+<h2><span class="sp">4.3</span>Quand la vitesse compte plus que la perfection : UDP</h2>
+<p>Pour ces cas-là, il existe un protocole beaucoup plus simple : <strong>UDP</strong> (User Datagram Protocol). Il ajoute seulement les numéros de port, et il envoie. Pas de poignée de main, pas de confirmation, pas de renvoi. Si un morceau se perd, tant pis.</p>
+<div class="table-wrap"><table>
+<tr><th><p></p></th><th><p>TCP</p></th><th><p>UDP</p></th></tr>
+<tr><td><p>Image</p></td><td><p>Lettre recommandée avec accusé de réception</p></td><td><p>Carte postale</p></td></tr>
+<tr><td><p>Fiabilité</p></td><td><p>Tout arrive, dans l'ordre</p></td><td><p>Peut perdre des morceaux</p></td></tr>
+<tr><td><p>Vitesse</p></td><td><p>Plus lent (confirmations)</p></td><td><p>Plus rapide, plus léger</p></td></tr>
+<tr><td><p>Utilisé pour</p></td><td><p>Web, courriel, fichiers, SSH</p></td><td><p>Appels, visio, jeux en ligne, DNS, DHCP</p></td></tr>
+</table></div>
+<p>Pour un appel, perdre un centième de seconde de son passe inaperçu. Attendre une demi-seconde pour le renvoyer créerait un décalage insupportable. C'est pour cela que la voix et la vidéo en direct passent en UDP.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> on a maintenant beaucoup de pièces : bits, signal, trame, MAC, paquet, IP, segment, port. Comment s'emboîtent-elles quand un message part ?</p></aside>
+
+<h2><span class="sp">4.4</span>Ranger tout ça : le modèle en couches</h2>
+<p>Reprends l'image de la lettre. Tu écris ta lettre. Tu la mets dans une enveloppe avec le nom du destinataire (le port). Tu mets cette enveloppe dans une enveloppe avec l'adresse de l'immeuble (IP). Le facteur la met dans un sac pour le prochain centre de tri (trame, MAC). Le camion transporte le sac (le signal).</p>
+<p>Chaque étape <strong>ajoute son enveloppe</strong> autour de la précédente, sans ouvrir ce qu'il y a dedans. À l'arrivée, on ouvre les enveloppes dans l'autre sens. On appelle ça l'<strong>encapsulation</strong> (mettre en capsule) et la <strong>décapsulation</strong>.</p>
+<p>Chaque étape s'appelle une <strong>couche</strong>. Le modèle utilisé par Internet en a 4 ; le modèle d'enseignement, appelé <strong>modèle OSI</strong>, en a 7. Tu entendras les deux en entreprise (« c'est un problème de couche 2 »), alors voici la correspondance :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Couche OSI</p></th><th><p>Nom</p></th><th><p>Ce qu'elle fait</p></th><th><p>Enveloppe et adresse</p></th><th><p>Chapitre</p></th></tr>
+<tr><td><p>7, 6, 5</p></td><td><p>Application</p></td><td><p>Le programme et ce qu'il veut dire (web, courriel…)</p></td><td><p>Les données</p></td><td><p>5</p></td></tr>
+<tr><td><p>4</p></td><td><p>Transport</p></td><td><p>Le bon programme, complet ou rapide</p></td><td><p>Segment ; port</p></td><td><p>4</p></td></tr>
+<tr><td><p>3</p></td><td><p>Réseau</p></td><td><p>Trouver le chemin entre les réseaux</p></td><td><p>Paquet ; adresse IP</p></td><td><p>3</p></td></tr>
+<tr><td><p>2</p></td><td><p>Liaison</p></td><td><p>Livrer dans le réseau local</p></td><td><p>Trame ; adresse MAC</p></td><td><p>2</p></td></tr>
+<tr><td><p>1</p></td><td><p>Physique</p></td><td><p>Transformer les bits en signal sur le support</p></td><td><p>Bits</p></td><td><p>1</p></td></tr>
+</table></div>
+<p>Tu vois que ce cours a construit le modèle de bas en haut, en partant de ton problème de départ. L'avantage de ce rangement : chaque couche ne s'occupe que de son travail. Tu peux passer du câble au Wi-Fi (couche 1) sans changer ton navigateur (couche 7). Et en dépannage, tu peux vérifier couche par couche, de bas en haut (chapitre 10).</p>
+<aside class="encadre repere"><p><strong>Pour retenir l'ordre des 7 couches OSI</strong> (1 à 7 : Physique, Liaison, Réseau, Transport, Session, Présentation, Application) : « <strong>P</strong>our <strong>L</strong>e <strong>R</strong>éseau, <strong>T</strong>out <strong>S</strong>e <strong>P</strong>asse <strong>A</strong>utomatiquement ».</p></aside>
+
+<h2>Ce qu'il faut retenir du chapitre 4</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Mot</p></th><th><p>En une phrase</p></th></tr>
+<tr><td><p>Port</p></td><td><p>Numéro qui désigne le programme sur la machine (443 = web sécurisé).</p></td></tr>
+<tr><td><p>TCP</p></td><td><p>Transport fiable : poignée de main, numéros, accusés de réception, renvois.</p></td></tr>
+<tr><td><p>SYN, SYN-ACK, ACK</p></td><td><p>Les trois messages de la poignée de main.</p></td></tr>
+<tr><td><p>UDP</p></td><td><p>Transport rapide sans confirmation (voix, vidéo, DNS).</p></td></tr>
+<tr><td><p>Encapsulation</p></td><td><p>Chaque couche ajoute son enveloppe autour de la précédente.</p></td></tr>
+<tr><td><p>Modèle OSI</p></td><td><p>Le rangement en 7 couches, de Physique (1) à Application (7).</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Un message arrive pour <code>10.0.0.5:22</code>. Quel service le reçoit ?</p></li>
+<li><p>Pourquoi un appel WhatsApp utilise-t-il UDP plutôt que TCP ?</p></li>
+<li><p>Le client envoie SYN mais ne reçoit jamais de SYN-ACK. Qu'est-ce que cela peut vouloir dire ?</p></li>
+<li><p>Dans quelle couche OSI se trouve l'adresse MAC ? Et le port ?</p></li>
+</ol>
+<p><em>Réponses : 1. SSH, la connexion à distance sécurisée. 2. Parce qu'un morceau de voix renvoyé arriverait trop tard pour servir ; mieux vaut perdre un centième de seconde que créer un décalage. 3. Que le serveur est éteint, que le service n'écoute pas sur ce port, ou qu'un pare-feu bloque en chemin (chapitre 6). 4. L'adresse MAC est en couche 2 (liaison) ; le port en couche 4 (transport).</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 5 :</strong> tout fonctionne… si tu sais taper <code>142.250.75.238:443</code> et si tu as configuré à la main l'adresse IP, le masque et la passerelle de chaque machine. Aucun humain ne veut faire ça. Comment rendre le réseau facile à utiliser ?</p></aside>

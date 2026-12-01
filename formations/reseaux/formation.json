@@ -1,126 +1,121 @@
 {
- "titre": "Réseaux et transmission de données",
- "description": "De deux téléphones reliés par une ficelle jusqu'au réseau complet d'une entreprise : douze modules pour savoir construire, configurer et dépanner un réseau, au niveau d'un ingénieur qu'on peut embaucher.",
+ "titre": "Réseaux informatiques, pour débutant",
+ "description": "Pour quelqu'un qui part de zéro. On part du problème qui a fait naître le réseau, puis on le construit étape par étape : chaque nouveau problème (plus de machines, d'autres réseaux, des intrus…) amène la solution suivante. Onze chapitres, des animations et des vidéos commentées, et deux chapitres pour travailler en entreprise : les tâches courantes et le dépannage.",
  "scripts": [
-  "animations.js"
+  "animations.js",
+  "audio/voix.js",
+  "videos.js"
  ],
  "parties": [
   {
-   "id": "intro",
+   "id": "ch00",
    "num": "0",
-   "court": "Préparation",
-   "titre": "Avant de commencer",
-   "sommaire": "Avant de commencer",
-   "fichier": "parties/intro.html",
-   "animations": 0
+   "court": "Chapitre 0",
+   "titre": "Chapitre 0 — Le réseau, c'est quoi et pour quoi faire ?",
+   "sommaire": "Quoi, qui, où, quand, pourquoi",
+   "fichier": "parties/ch00.html",
+   "animations": 2,
+   "video": "video-ch00"
   },
   {
-   "id": "m01",
+   "id": "ch01",
    "num": "1",
-   "court": "Module 1",
-   "titre": "Module 1 — Si tu relies deux téléphones par un fil, t'as Internet. Enfin… presque.",
-   "sommaire": "Le tour d'Internet",
-   "fichier": "parties/m01.html",
-   "animations": 3
+   "court": "Chapitre 1",
+   "titre": "Chapitre 1 — Faire voyager une information entre deux machines",
+   "sommaire": "Des bits au signal",
+   "fichier": "parties/ch01.html",
+   "animations": 7,
+   "video": "video-ch01"
   },
   {
-   "id": "m02",
+   "id": "ch02",
    "num": "2",
-   "court": "Module 2",
-   "titre": "Module 2 — Si tu fais clignoter une lampe torche, t'as une fibre optique. Enfin… presque.",
-   "sommaire": "La transmission",
-   "fichier": "parties/m02.html",
-   "animations": 3
-  },
-  {
-   "id": "m03",
-   "num": "3",
-   "court": "Module 3",
-   "titre": "Module 3 — Si tu branches tous les PC sur une multiprise, t'as un réseau local. Enfin… presque.",
+   "court": "Chapitre 2",
+   "titre": "Chapitre 2 — Passer de deux machines à plusieurs, dans une même pièce",
    "sommaire": "Le réseau local",
-   "fichier": "parties/m03.html",
-   "animations": 1
+   "fichier": "parties/ch02.html",
+   "animations": 4,
+   "video": "video-ch02"
   },
   {
-   "id": "m04",
+   "id": "ch03",
+   "num": "3",
+   "court": "Chapitre 3",
+   "titre": "Chapitre 3 — Relier des réseaux entre eux, jusqu'au monde entier",
+   "sommaire": "IP et routage",
+   "fichier": "parties/ch03.html",
+   "animations": 6,
+   "video": "video-ch03"
+  },
+  {
+   "id": "ch04",
    "num": "4",
-   "court": "Module 4",
-   "titre": "Module 4 — Si tu donnes un numéro de téléphone à chaque PC, t'as une adresse IP. Enfin… presque.",
-   "sommaire": "L'adressage IP",
-   "fichier": "parties/m04.html",
-   "animations": 2
+   "court": "Chapitre 4",
+   "titre": "Chapitre 4 — Livrer au bon programme, sans rien perdre",
+   "sommaire": "Ports, TCP et UDP",
+   "fichier": "parties/ch04.html",
+   "animations": 3,
+   "video": "video-ch04"
   },
   {
-   "id": "m05",
+   "id": "ch05",
    "num": "5",
-   "court": "Module 5",
-   "titre": "Module 5 — Si tu mets un panneau indicateur à chaque carrefour, t'as un routeur. Enfin… presque.",
-   "sommaire": "Le routage",
-   "fichier": "parties/m05.html",
-   "animations": 2
+   "court": "Chapitre 5",
+   "titre": "Chapitre 5 — Rendre le réseau facile à utiliser",
+   "sommaire": "DHCP, DNS, web",
+   "fichier": "parties/ch05.html",
+   "animations": 4,
+   "video": "video-ch05"
   },
   {
-   "id": "m06",
+   "id": "ch06",
    "num": "6",
-   "court": "Module 6",
-   "titre": "Module 6 — Si tu envoies une lettre recommandée, t'as TCP. Enfin… presque.",
-   "sommaire": "TCP et UDP",
-   "fichier": "parties/m06.html",
-   "animations": 1
-  },
-  {
-   "id": "m07",
-   "num": "7",
-   "court": "Module 7",
-   "titre": "Module 7 — Si tu ouvres un guichet d'accueil, t'as les services réseau. Enfin… presque.",
-   "sommaire": "Les services réseau",
-   "fichier": "parties/m07.html",
-   "animations": 2
-  },
-  {
-   "id": "m08",
-   "num": "8",
-   "court": "Module 8",
-   "titre": "Module 8 — Si tu poses des tuyaux d'eau dans toute la ville, t'as un réseau d'opérateur. Enfin… presque.",
-   "sommaire": "Le réseau d'opérateur",
-   "fichier": "parties/m08.html",
-   "animations": 0
-  },
-  {
-   "id": "m09",
-   "num": "9",
-   "court": "Module 9",
-   "titre": "Module 9 — Si tu mets un gardien à l'entrée de la résidence, t'as un pare-feu. Enfin… presque.",
+   "court": "Chapitre 6",
+   "titre": "Chapitre 6 — Protéger le réseau des intrus",
    "sommaire": "La sécurité",
-   "fichier": "parties/m09.html",
-   "animations": 1
+   "fichier": "parties/ch06.html",
+   "animations": 3,
+   "video": "video-ch06"
   },
   {
-   "id": "m10",
+   "id": "ch07",
+   "num": "7",
+   "court": "Chapitre 7",
+   "titre": "Chapitre 7 — Organiser le réseau d'une entreprise",
+   "sommaire": "Le réseau d'entreprise",
+   "fichier": "parties/ch07.html",
+   "animations": 2,
+   "video": "video-ch07"
+  },
+  {
+   "id": "ch08",
+   "num": "8",
+   "court": "Chapitre 8",
+   "titre": "Chapitre 8 — Tes outils pour parler aux machines",
+   "sommaire": "Les outils",
+   "fichier": "parties/ch08.html",
+   "animations": 1,
+   "video": "video-ch08"
+  },
+  {
+   "id": "ch09",
+   "num": "9",
+   "court": "Chapitre 9",
+   "titre": "Chapitre 9 — En entreprise : les tâches courantes et comment procéder",
+   "sommaire": "Tâches courantes",
+   "fichier": "parties/ch09.html",
+   "animations": 1,
+   "video": "video-ch09"
+  },
+  {
+   "id": "ch10",
    "num": "10",
-   "court": "Module 10",
-   "titre": "Module 10 — Travaux pratiques : construis le réseau d'une entreprise, pièce par pièce",
-   "sommaire": "Travaux pratiques",
-   "fichier": "parties/m10.html",
-   "animations": 0
-  },
-  {
-   "id": "m11",
-   "num": "11",
-   "court": "Module 11",
-   "titre": "Module 11 — Si tu cherches la panne au hasard, t'es un amateur. Enfin… presque ingénieur.",
+   "court": "Chapitre 10",
+   "titre": "Chapitre 10 — En entreprise : trouver et réparer une panne",
    "sommaire": "Le dépannage",
-   "fichier": "parties/m11.html",
-   "animations": 1
-  },
-  {
-   "id": "m12",
-   "num": "12",
-   "court": "Module 12",
-   "titre": "Module 12 — Le métier, le mémo et le glossaire",
-   "sommaire": "Métier, mémo, glossaire",
-   "fichier": "parties/m12.html",
-   "animations": 0
+   "fichier": "parties/ch10.html",
+   "animations": 2,
+   "video": "video-ch10"
   }
  ]
 }

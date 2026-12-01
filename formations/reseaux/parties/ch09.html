@@ -1,0 +1,150 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> en entreprise, on ne te demande pas « explique-moi le DHCP ». On te demande « branche la nouvelle comptable », « installe l'imprimante du 2e », « le fournisseur a besoin d'un accès ». Il faut savoir transformer une demande en étapes sûres.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> traiter une demande du début à la fin, et réaliser les six tâches qu'on confie le plus souvent à un débutant, chacune avec sa procédure, sa vérification et sa trace écrite.</p>
+<p><strong>Toute tâche suit les mêmes 6 étapes :</strong></p>
+<ol>
+<li><strong>Comprendre</strong> la demande : qui, quoi, pour quand, pourquoi ;</li>
+<li><strong>Vérifier</strong> que tu as le droit de le faire (validation du responsable si besoin) ;</li>
+<li><strong>Préparer</strong> : regarder l'existant, sauvegarder la configuration, prévoir le retour en arrière ;</li>
+<li><strong>Faire</strong>, en suivant la procédure ;</li>
+<li><strong>Tester</strong> avec l'utilisateur ;</li>
+<li><strong>Documenter</strong> et fermer la demande.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">9.1</span>Recevoir et traiter une demande : le ticket</h2>
+<p>Dans presque toutes les entreprises, les demandes arrivent par un outil de <strong>tickets</strong> (GLPI, Jira Service Management, ServiceNow…). Un ticket, c'est une fiche avec un numéro, le demandeur, la description, la priorité et l'historique de tout ce qui a été fait.</p>
+<p>On distingue deux sortes de tickets :</p>
+<ul>
+<li>la <strong>demande</strong> : quelque chose de nouveau (un poste, un accès) ;</li>
+<li>l'<strong>incident</strong> : quelque chose qui marchait et ne marche plus (chapitre 10).</li>
+</ul>
+<p>Comment bien traiter un ticket :</p>
+<ol>
+<li><strong>Prends-le en charge</strong> : assigne-le-toi, pour que personne ne le fasse en double.</li>
+<li><strong>Reformule</strong> si c'est flou, en appelant le demandeur : « Si je comprends bien, il faut que M. Koné puisse imprimer sur l'imprimante couleur du 2e à partir de lundi ? »</li>
+<li><strong>Note chaque action</strong> dans le ticket, en phrases simples, au fur et à mesure.</li>
+<li><strong>Escalade</strong> si ça dépasse ton niveau ou tes droits : transmets au niveau 2 (administrateurs) avec tout ce que tu as déjà vérifié. Escalader n'est pas un échec : c'est une procédure normale.</li>
+<li><strong>Clôture</strong> seulement quand l'utilisateur a confirmé que ça marche, avec un résumé de la solution.</li>
+</ol>
+<aside class="encadre repere"><p><strong>Une règle qui te protégera toute ta carrière :</strong> pas de modification sans demande écrite (le ticket), et pas de modification d'un équipement partagé (switch, pare-feu) sans validation. En entreprise, une modification non prévue qui casse quelque chose est une faute ; la même modification, demandée, validée et documentée, est un travail bien fait.</p></aside>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> premier ticket : « Arrivée de Mme Traoré, comptable, lundi. Préparer son poste. » Que fais-tu, côté réseau ?</p></aside>
+
+<h2><span class="sp">9.2</span>Connecter le poste d'une nouvelle arrivée</h2>
+<p><strong>Avant</strong> :</p>
+<ul>
+<li>Vérifie que son <strong>compte</strong> existe (souvent dans Active Directory, créé par l'équipe système ou par toi selon l'entreprise), avec les bons groupes (le groupe « Compta » donne accès aux dossiers de la compta).</li>
+<li>Repère son <strong>bureau</strong> et le numéro de la <strong>prise murale</strong> (par exemple 2-14).</li>
+<li>Regarde dans le tableau de brassage (chapitre 7.3) sur quel port de switch arrive cette prise, et dans quel <strong>VLAN</strong> est ce port. Il doit être dans le VLAN des postes.</li>
+</ul>
+<p><strong>Pendant</strong> :</p>
+<ol>
+<li>Branche le PC à la prise murale. Le voyant de la carte réseau doit s'allumer (couche 1, chapitre 1).</li>
+<li>Si le voyant reste éteint : vérifie le cordon, puis dans la baie que la prise est bien brassée vers un port du switch, et que ce port n'est pas désactivé (<code>show interfaces status</code>).</li>
+<li>Sur le PC, <code>ipconfig</code> : il doit avoir reçu une adresse dans la bonne plage (ex. <code>10.0.10.x</code>), le bon masque, la passerelle et le DNS. Une adresse en <code>169.254</code> veut dire que le DHCP n'a pas répondu (chapitre 10.4).</li>
+<li>Le PC est joint au domaine de l'entreprise (par l'équipe système ou toi), puis l'utilisatrice se connecte avec son compte.</li>
+</ol>
+<p><strong>Tester</strong> avec elle : ouverture de session, accès à Internet, à sa messagerie, au dossier partagé de la compta, à l'imprimante. <strong>Documenter</strong> : dans le ticket, le nom du PC, la prise, le port du switch, l'adresse si elle est réservée.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> elle te dit : « Et pour imprimer ? L'imprimante du couloir n'apparaît pas. » Comment installer une imprimante réseau pour tout un service ?</p></aside>
+
+<h2><span class="sp">9.3</span>Installer une imprimante réseau</h2>
+<p>Une imprimante réseau est une machine comme une autre : elle a une carte réseau, une MAC et une IP. Comme tout le monde doit la retrouver toujours au même endroit, elle doit avoir une <strong>adresse fixe</strong>.</p>
+<ol>
+<li><strong>Brancher</strong> l'imprimante sur une prise dont le port de switch est dans le VLAN des imprimantes (ex. VLAN 30, chapitre 7.1).</li>
+<li><strong>Lui donner une adresse fixe</strong> : soit une <strong>réservation DHCP</strong> (on associe sa MAC, imprimée sur une étiquette ou dans le menu de l'imprimante, à une adresse libre du plan d'adressage, ex. <code>10.0.30.21</code>), soit une adresse statique saisie dans son menu. La réservation est plus facile à suivre.</li>
+<li><strong>Vérifier</strong> depuis un PC : <code>ping 10.0.30.21</code>, puis ouvrir <code>http://10.0.30.21</code> (la page d'administration de l'imprimante).</li>
+<li><strong>Créer un nom</strong> si l'entreprise en utilise : un enregistrement DNS <code>imp-compta-2e</code> → <code>10.0.30.21</code> (chapitre 5.2).</li>
+<li><strong>La partager</strong> : le plus souvent, on l'ajoute sur un <strong>serveur d'impression</strong> Windows avec le bon pilote, et les PC l'installent depuis <code>\\serveur-impression\imp-compta-2e</code>. Sinon, on l'ajoute sur chaque PC par son adresse IP.</li>
+<li><strong>Tester</strong> une impression depuis deux postes, puis documenter : modèle, MAC, IP, emplacement, prise.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le directeur reçoit des clients et veut qu'ils aient Internet, sans pouvoir voir les fichiers de l'entreprise. Comment faire ?</p></aside>
+
+<h2><span class="sp">9.4</span>Créer un Wi-Fi pour les invités</h2>
+<p>Le principe vient du chapitre 6.5 : un réseau séparé, qui ne mène qu'à Internet.</p>
+<ol>
+<li><strong>Un VLAN dédié</strong>, par exemple 90, avec sa plage d'adresses (<code>10.0.90.0/24</code>) et un DHCP qui distribue un DNS public.</li>
+<li><strong>Le VLAN doit arriver jusqu'aux bornes</strong> : sur les ports de switch où sont branchées les bornes Wi-Fi, le VLAN 90 doit être autorisé sur le trunk.</li>
+<li><strong>Un nouveau SSID</strong> sur les bornes (ou sur leur contrôleur central), par exemple « Societe-Invites », associé au VLAN 90, en WPA2/WPA3 avec un mot de passe qu'on change régulièrement, ou une page d'accueil avec code.</li>
+<li><strong>L'isolation entre clients</strong> : on active l'option qui empêche les appareils des invités de se voir entre eux.</li>
+<li><strong>Les règles du pare-feu</strong> : VLAN 90 → Internet : autorisé (web, DNS) ; VLAN 90 → tous les réseaux internes : <strong>bloqué</strong>.</li>
+<li><strong>Tester</strong> avec un téléphone : Internet fonctionne ; <code>ping</code> vers un serveur interne échoue. Les deux résultats sont attendus.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le service RH déménage au 1er étage. Leurs prises sont actuellement dans le VLAN des postes, mais la politique de l'entreprise veut que les RH aient leur propre VLAN. Comment créer un VLAN et y mettre des ports ?</p></aside>
+
+<h2><span class="sp">9.5</span>Créer un VLAN et y affecter des ports</h2>
+<p>Cette tâche modifie un switch partagé : elle doit être <strong>validée</strong> et faite de préférence à un moment calme. <strong>Avant</strong> : sauvegarde la configuration actuelle, vérifie dans le plan d'adressage le numéro de VLAN et la plage prévus (ex. VLAN 50, <code>10.0.50.0/24</code>), et note les ports concernés.</p>
+<pre class="cli"><code>enable
+configure terminal
+! 1. Créer le VLAN et lui donner un nom
+vlan 50
+ name RH
+exit
+! 2. Mettre les ports des bureaux RH dans ce VLAN (ports d'accès)
+interface range gi1/0/20 - 24
+ description Bureaux RH etage 1
+ switchport mode access
+ switchport access vlan 50
+exit
+! 3. Laisser passer le VLAN 50 sur le lien vers le switch de cœur (trunk)
+interface gi1/0/48
+ switchport trunk allowed vlan add 50
+exit
+end
+! 4. Vérifier puis sauvegarder
+show vlan brief
+show interfaces trunk
+copy running-config startup-config</code></pre>
+<p><strong>Attention</strong> au mot <code>add</code> à l'étape 3 : sans lui, la commande <em>remplace</em> la liste des VLAN autorisés par « 50 » seulement, et tous les autres VLAN sont coupés sur ce lien. C'est une erreur classique qui coupe un étage entier.</p>
+<p>Il faut aussi, sur le switch de cœur (ou le routeur), créer la passerelle du VLAN 50 (<code>10.0.50.1</code>), la plage DHCP correspondante, et les règles de pare-feu. Selon l'entreprise, c'est toi ou l'administrateur. <strong>Tester</strong> : un PC des RH reçoit une adresse en <code>10.0.50.x</code>, accède à Internet et à ses dossiers.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> un prestataire extérieur doit consulter le nouveau serveur de paie. Le responsable sécurité valide « seulement en HTTPS, seulement depuis son adresse ». Comment ouvrir un accès dans le pare-feu sans trop ouvrir ?</p></aside>
+
+<h2><span class="sp">9.6</span>Ouvrir un accès dans le pare-feu</h2>
+<p>Une règle de pare-feu bien écrite répond à cinq questions. Ne commence jamais avant d'avoir les cinq réponses, par écrit :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Question</p></th><th><p>Exemple</p></th></tr>
+<tr><td><p>Qui ? (source)</p></td><td><p>L'adresse publique du prestataire : <code>203.0.113.45</code></p></td></tr>
+<tr><td><p>Vers quoi ? (destination)</p></td><td><p>Le serveur de paie : <code>10.0.40.30</code></p></td></tr>
+<tr><td><p>Par quelle porte ? (protocole, port)</p></td><td><p>TCP 443</p></td></tr>
+<tr><td><p>Pourquoi ? (justification)</p></td><td><p>Ticket n° 4521, maintenance du logiciel de paie</p></td></tr>
+<tr><td><p>Jusqu'à quand ?</p></td><td><p>Fin du contrat, 30 juin</p></td></tr>
+</table></div>
+<ol>
+<li>Sauvegarde la configuration du pare-feu.</li>
+<li>Crée des <strong>objets</strong> nommés (« Presta-Paie-IP », « Srv-Paie ») plutôt que des adresses en vrac : la règle sera lisible.</li>
+<li>Crée la règle <strong>la plus précise possible</strong> (jamais « Tout → Tout »), place-la <strong>au-dessus</strong> de la règle de blocage final (chapitre 6.4), et mets le numéro du ticket en commentaire.</li>
+<li>Si le serveur est derrière la NAT, ajoute la <strong>redirection de port</strong> (« ce qui arrive sur l'adresse publique, port 443, va vers 10.0.40.30 »).</li>
+<li><strong>Tester</strong> avec le prestataire, et vérifier dans les journaux du pare-feu que ses connexions passent par ta règle. Vérifier aussi qu'une autre adresse est bien refusée.</li>
+<li>Documenter, et noter la date de fin pour retirer la règle.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> un commercial va travailler depuis chez lui deux jours par semaine. Il doit accéder aux fichiers comme au bureau. Que faut-il préparer ?</p></aside>
+
+<h2><span class="sp">9.7</span>Donner un accès VPN à un salarié</h2>
+<ol>
+<li><strong>Validation</strong> : le responsable du salarié demande l'accès par ticket.</li>
+<li><strong>Droit d'accès</strong> : ajoute le compte du salarié au groupe autorisé au VPN (souvent un groupe Active Directory, par exemple « VPN-Utilisateurs »). Vérifie que la <strong>double authentification</strong> est activée sur son compte.</li>
+<li><strong>Installation</strong> du client VPN sur son PC portable (FortiClient, GlobalProtect, Cisco Secure Client, WireGuard… selon le pare-feu de l'entreprise), avec l'adresse du serveur VPN.</li>
+<li><strong>Test depuis l'extérieur</strong> : partage de connexion de ton téléphone ou réseau invités. Le VPN se connecte, le PC reçoit une adresse de la plage VPN, il ouvre les dossiers partagés et l'intranet.</li>
+<li><strong>Explique</strong> au salarié en deux minutes : comment se connecter, ne jamais partager son code, qui appeler en cas de souci.</li>
+<li><strong>Documenter</strong>. Et quand le salarié quitte l'entreprise, la désactivation de son compte coupe aussi le VPN (chapitre 6.3).</li>
+</ol>
+
+<h2>Ce qu'il faut retenir du chapitre 9</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Tâche</p></th><th><p>Le point à ne pas rater</p></th></tr>
+<tr><td><p>Tout ticket</p></td><td><p>Comprendre, valider, préparer, faire, tester avec l'utilisateur, documenter.</p></td></tr>
+<tr><td><p>Nouveau poste</p></td><td><p>Bonne prise, bon VLAN, adresse reçue par DHCP (pas de 169.254).</p></td></tr>
+<tr><td><p>Imprimante</p></td><td><p>Adresse fixe (réservation DHCP), testée par ping avant d'installer.</p></td></tr>
+<tr><td><p>Wi-Fi invités</p></td><td><p>VLAN séparé, Internet seulement, test du blocage vers l'interne.</p></td></tr>
+<tr><td><p>VLAN</p></td><td><p>Sauvegarder avant, <code>allowed vlan add</code> sur le trunk, sauvegarder après.</p></td></tr>
+<tr><td><p>Pare-feu</p></td><td><p>Les cinq questions ; règle précise, au-dessus du blocage final, avec ticket et date de fin.</p></td></tr>
+<tr><td><p>VPN</p></td><td><p>Groupe autorisé, double authentification, test depuis l'extérieur.</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Un collègue t'appelle dans le couloir : « Tu peux m'ouvrir le port 3389 vers mon PC, je veux y accéder de chez moi ? » Que réponds-tu ?</p></li>
+<li><p>Tu tapes <code>switchport trunk allowed vlan 50</code> sur le lien entre l'étage et le cœur. Que se passe-t-il ?</p></li>
+<li><p>Pourquoi tester le Wi-Fi invités en vérifiant qu'un ping vers un serveur interne <em>échoue</em> ?</p></li>
+</ol>
+<p><em>Réponses : 1. Qu'il faut passer par un ticket validé par son responsable ; et que la bonne solution n'est pas d'ouvrir le bureau à distance (3389) sur Internet, très dangereux, mais de lui donner un accès VPN. 2. Le trunk ne laisse plus passer que le VLAN 50 : tous les autres VLAN de l'étage sont coupés du reste du réseau. Il fallait <code>allowed vlan add 50</code>. 3. Parce que le but est double : donner Internet <em>et</em> isoler. Un test qui ne vérifie que ce qui doit marcher oublie la moitié du travail.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 10 :</strong> tout était bien installé. Mais lundi à 9 h, le téléphone sonne : « Je n'ai plus Internet ! » Par où commencer pour trouver la panne vite, sans tâtonner au hasard ?</p></aside>

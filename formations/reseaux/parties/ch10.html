@@ -1,0 +1,146 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> quelque chose ne marche plus, des gens attendent, et il faut trouver la cause vite, sans changer des réglages au hasard.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> appliquer une méthode de diagnostic qui marche pour toutes les pannes, et résoudre les huit pannes réseau les plus fréquentes en entreprise, chacune avec ses questions, ses tests et ses solutions.</p>
+<p><strong>Pour trouver et réparer une panne :</strong></p>
+<ol>
+<li><strong>Cerner</strong> : qui est touché, depuis quand, qu'est-ce qui a changé ?</li>
+<li><strong>Tester de bas en haut</strong>, couche par couche : câble, adresse, passerelle, Internet, nom, service ;</li>
+<li>la première étape qui échoue <strong>désigne la zone de la panne</strong> ;</li>
+<li><strong>corriger une seule chose à la fois</strong>, et retester ;</li>
+<li><strong>rédiger</strong> le compte rendu.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">10.1</span>La méthode : cerner, puis tester de bas en haut</h2>
+<p>Le débutant qui reçoit « je n'ai plus Internet » redémarre la box, réinstalle le pilote, change un réglage… et ne sait jamais ce qui a réparé, ou pire, ajoute une deuxième panne. Le professionnel <strong>pose des questions</strong>, puis <strong>teste dans un ordre fixe</strong>.</p>
+<p><strong>Étape 1 : cerner la panne, avec quatre questions.</strong></p>
+<ol>
+<li><strong>Qui est touché ?</strong> Un seul poste, tout un bureau, tout un étage, toute l'entreprise ? C'est la question la plus utile : si tout l'étage est touché, inutile de regarder le PC ; regarde le switch de l'étage.</li>
+<li><strong>Qu'est-ce qui ne marche pas exactement ?</strong> Rien du tout, ou un seul site, ou seulement l'imprimante ? « Internet ne marche pas » veut souvent dire « un site ne marche pas ».</li>
+<li><strong>Depuis quand ?</strong> Et est-ce que ça a déjà marché ?</li>
+<li><strong>Qu'est-ce qui a changé ?</strong> Déménagement, mise à jour, nouveau câble, intervention hier soir… La majorité des pannes suivent un changement.</li>
+</ol>
+<p><strong>Étape 2 : tester de bas en haut.</strong> Tu suis les couches du chapitre 4.4. Chaque couche s'appuie sur celle du dessous, donc la première qui échoue est la bonne piste :</p>
+<div class="table-wrap"><table>
+<tr><th><p>N°</p></th><th><p>Test</p></th><th><p>Commande</p></th><th><p>Si ça échoue, la panne est…</p></th></tr>
+<tr><td><p>1</p></td><td><p>Le lien est-il physique ?</p></td><td><p>Voyant de la carte, icône réseau</p></td><td><p>Câble, prise, port du switch, Wi-Fi (couches 1-2)</p></td></tr>
+<tr><td><p>2</p></td><td><p>Ai-je une bonne adresse ?</p></td><td><p><code>ipconfig</code></p></td><td><p>DHCP, VLAN (si 169.254 ou mauvaise plage)</p></td></tr>
+<tr><td><p>3</p></td><td><p>Ma passerelle répond-elle ?</p></td><td><p><code>ping</code> passerelle</p></td><td><p>Réseau local, switch, VLAN</p></td></tr>
+<tr><td><p>4</p></td><td><p>Internet répond-il, par adresse ?</p></td><td><p><code>ping 8.8.8.8</code>, <code>tracert</code></p></td><td><p>Routeur, pare-feu, lien opérateur (couche 3)</p></td></tr>
+<tr><td><p>5</p></td><td><p>Les noms sont-ils traduits ?</p></td><td><p><code>nslookup google.fr</code></p></td><td><p>DNS</p></td></tr>
+<tr><td><p>6</p></td><td><p>Le service répond-il ?</p></td><td><p><code>Test-NetConnection</code> -Port, navigateur</p></td><td><p>Pare-feu, serveur, application (couches 4-7)</p></td></tr>
+</table></div>
+<aside class="encadre repere"><p><strong>Les trois règles d'or du dépannage :</strong> une seule modification à la fois, puis retester ; noter ce que tu fais au fur et à mesure (dans le ticket) ; savoir revenir en arrière (sauvegarde avant de toucher à un équipement).</p></aside>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> appliquons la méthode à l'appel le plus fréquent de tous : « Je n'ai pas Internet. »</p></aside>
+
+<h2><span class="sp">10.2</span>« Je n'ai pas Internet »</h2>
+<p>Suis l'arbre de diagnostic : à chaque test, choisis ce que tu observes, et l'arbre te dit quoi faire ensuite.</p>
+<figure class="anim" data-anim="diagnostic"></figure>
+<p>Les causes les plus fréquentes, dans l'ordre :</p>
+<ol>
+<li><strong>Câble débranché ou abîmé</strong>, Wi-Fi désactivé (mode avion), mauvais réseau Wi-Fi choisi.</li>
+<li><strong>Pas d'adresse</strong> (169.254) : voir 10.4.</li>
+<li><strong>Panne générale</strong> : si plusieurs personnes sont touchées, vérifie le switch d'étage, le pare-feu, le lien opérateur (voyants de la box, page de l'opérateur). Préviens ton responsable : on traite une panne générale en priorité.</li>
+<li><strong>DNS</strong> : le ping par adresse marche, mais pas par nom. Voir 10.3.</li>
+<li><strong>Proxy ou VPN</strong> mal configuré dans le PC, qui détourne le trafic.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> autre appel : « Google marche, mais pas notre intranet » ou « Internet marche par moments, mais certains sites ne s'ouvrent pas ». Que regarder ?</p></aside>
+
+<h2><span class="sp">10.3</span>« Google marche, mais pas ce site »</h2>
+<p>Bonne nouvelle : si Google marche, les couches 1 à 3 vont bien. La panne est plus haut : nom, pare-feu ou serveur.</p>
+<ol>
+<li><code>nslookup intranet.societe.fr</code>. Pas de réponse, ou une mauvaise adresse ? → <strong>Problème DNS</strong> : l'enregistrement n'existe pas, a changé, ou le PC interroge le mauvais serveur DNS (vérifie avec <code>ipconfig /all</code>). Essaie <code>ipconfig /flushdns</code> pour vider le cache du PC.</li>
+<li>Le nom donne une adresse, mais <code>Test-NetConnection 10.0.40.20 -Port 443</code> échoue ? → le <strong>serveur est arrêté</strong>, ou un <strong>pare-feu bloque</strong> ce port pour ce réseau (une règle récente ? un VLAN qui n'a pas le droit ?).</li>
+<li>Le port répond, mais le navigateur affiche une erreur ? Lis le message : <strong>erreur de certificat</strong> (expiré, mauvais nom), <strong>403</strong> (droits), <strong>500</strong> (application) : c'est alors l'équipe qui gère l'application qu'il faut contacter, avec tes résultats.</li>
+<li>Pour un site d'Internet : teste depuis un autre réseau (ton téléphone en 4G). S'il ne marche nulle part, c'est le site lui-même qui est en panne, pas ton réseau.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> tu fais <code>ipconfig</code> sur un poste qui ne marche pas, et tu lis « Adresse IPv4 : 169.254.88.3 ». Que s'est-il passé ?</p></aside>
+
+<h2><span class="sp">10.4</span>« Adresse en 169.254 » : le DHCP n'a pas répondu</h2>
+<p>Le PC a fait son « Discover » (chapitre 5.1) et personne n'a répondu : il s'est donné une adresse de secours qui ne mène nulle part. Pourquoi le serveur DHCP n'a-t-il pas répondu ? Teste dans cet ordre :</p>
+<ol>
+<li><strong>Le lien physique</strong> : un câble à moitié enfoncé laisse parfois le voyant allumé sans faire passer les données. Change de cordon, de prise.</li>
+<li><strong>Les autres postes du même endroit</strong> ont-ils une adresse ? Si eux aussi sont en 169.254, la panne est commune : serveur DHCP arrêté, ou switch, ou VLAN.</li>
+<li><strong>Le bon VLAN</strong> : le port du switch est-il dans le bon VLAN (<code>show interfaces status</code>) ? Un port mis par erreur dans un VLAN sans DHCP donne exactement ce symptôme.</li>
+<li><strong>La plage est-elle pleine ?</strong> Dans la console du serveur DHCP, regarde les baux : si toutes les adresses sont prises (beaucoup d'invités, baux trop longs), plus personne n'en reçoit. Solution : agrandir la plage ou raccourcir les baux.</li>
+<li><strong>Le relais DHCP</strong> : quand le serveur DHCP est dans un autre VLAN que le poste, le routeur doit relayer les demandes (commande <code>ip helper-address</code> chez Cisco). S'il manque sur un nouveau VLAN, aucun poste de ce VLAN n'aura d'adresse.</li>
+</ol>
+<p>Une fois réparé : <code>ipconfig /release</code> puis <code>ipconfig /renew</code> sur le poste.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> rien n'est en panne, mais tout le monde se plaint : « le réseau est lent ». Comment trouver une cause à une plainte aussi vague ?</p></aside>
+
+<h2><span class="sp">10.5</span>« Le réseau est lent »</h2>
+<p>« Lent » n'est pas une mesure. Commence par <strong>rendre la plainte précise</strong> : qu'est-ce qui est lent (tout, un logiciel, un site, les fichiers) ? Pour qui ? À quelle heure ? Puis mesure :</p>
+<ul>
+<li><code>ping</code> vers la passerelle pendant une minute (<code>ping -t</code>, arrêt par Ctrl + C) : des temps qui montent beaucoup ou des pertes en local montrent un problème sur le réseau local (câble, Wi-Fi, switch saturé).</li>
+<li><code>ping</code> vers Internet et <code>tracert</code> : si le temps saute à une étape précise, l'encombrement est à cet endroit.</li>
+<li>Un <strong>test de débit</strong> (site de test de vitesse) : compare avec le débit de l'abonnement.</li>
+<li>La <strong>supervision</strong> (chapitre 7.5) : un lien rempli à 100 % ? Un poste qui télécharge énormément ?</li>
+</ul>
+<p>Causes typiques :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Symptôme</p></th><th><p>Cause probable</p></th><th><p>Solution</p></th></tr>
+<tr><td><p>Un seul poste lent, en câble</p></td><td><p>Carte réseau ou câble abîmé, port négocié en 10 ou 100 Mbit/s au lieu de 1 Gbit/s</p></td><td><p>Changer le cordon ; vérifier la vitesse (<code>show interfaces status</code>)</p></td></tr>
+<tr><td><p>Lent seulement en Wi-Fi, loin de la borne</p></td><td><p>Signal faible, bande 2,4 GHz encombrée</p></td><td><p>Se rapprocher, passer en 5 GHz, ajouter une borne</p></td></tr>
+<tr><td><p>Tout le monde lent, aux mêmes heures</p></td><td><p>Lien Internet saturé (sauvegardes, mises à jour, vidéos)</p></td><td><p>Décaler les sauvegardes, limiter certains usages, augmenter l'abonnement</p></td></tr>
+<tr><td><p>Lent seulement vers un serveur</p></td><td><p>Serveur surchargé (processeur, disque)</p></td><td><p>Transmettre à l'équipe système avec tes mesures</p></td></tr>
+</table></div>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> « L'imprimante ne répond plus ! » Est-ce le réseau, l'imprimante ou le PC ?</p></aside>
+
+<h2><span class="sp">10.6</span>« L'imprimante ne répond plus »</h2>
+<ol>
+<li><strong>Un seul poste, ou tout le monde ?</strong> Si un seul poste : file d'attente bloquée ou pilote sur ce PC (supprimer les travaux bloqués, redémarrer le service « Spouleur d'impression »). Si tout le monde : l'imprimante ou le réseau.</li>
+<li><strong>L'imprimante elle-même</strong> : allumée ? Message d'erreur à l'écran (papier, bourrage, toner) ? Imprime-t-elle une page de configuration depuis son menu ? Cette page indique aussi son adresse IP actuelle.</li>
+<li><code>ping</code> vers son adresse. Pas de réponse ? Vérifie son câble et sa prise. Puis compare l'adresse affichée sur la page de configuration avec celle prévue : <strong>une imprimante qui a perdu son adresse fixe</strong> (remise à zéro, réservation DHCP supprimée) a pris une autre adresse, et les PC la cherchent à l'ancienne.</li>
+<li>Elle répond au ping mais n'imprime pas ? Vérifie le serveur d'impression (service arrêté, file bloquée) et que le pare-feu ne bloque pas les ports d'impression (9100 ou 631) depuis le VLAN des postes.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> « Le Wi-Fi coupe tout le temps dans la salle de réunion. » Les pannes intermittentes sont les plus pénibles. Comment les attraper ?</p></aside>
+
+<h2><span class="sp">10.7</span>« Le Wi-Fi coupe »</h2>
+<ol>
+<li><strong>Où et quand ?</strong> Toujours au même endroit → couverture. Seulement quand la salle est pleine → trop d'appareils sur une borne. Un seul appareil touché → l'appareil (pilote, économie d'énergie).</li>
+<li><strong>Mesure le signal</strong> sur place (indicateur du téléphone, ou une application d'analyse Wi-Fi) : en dessous d'environ −70 dBm, le signal est trop faible pour être stable. (Le dBm mesure la puissance reçue : −50 est excellent, −80 est très faible.)</li>
+<li><strong>Regarde les voisins</strong> : beaucoup de réseaux sur le même canal en 2,4 GHz se gênent. Utilise le 5 GHz, et laisse les bornes choisir leurs canaux automatiquement ou répartis-les.</li>
+<li><strong>Regarde la console des bornes</strong> : nombre de clients par borne, redémarrages de la borne (alimentation PoE insuffisante ?), journaux de déconnexion.</li>
+<li>Solutions : déplacer ou ajouter une borne, baisser la puissance des bornes trop proches pour qu'elles se gênent moins, mettre à jour le pilote Wi-Fi du portable et désactiver son économie d'énergie Wi-Fi.</li>
+</ol>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> deux dernières pannes, plus rares mais à reconnaître tout de suite : un poste qui marche puis décroche toutes les quelques minutes, et un étage entier qui tombe d'un coup juste après qu'on a « rangé des câbles ».</p></aside>
+
+<h2><span class="sp">10.8</span>Conflit d'adresses et boucle réseau</h2>
+<p><strong>Le conflit d'adresses.</strong> Deux machines ont la même adresse IP (souvent : quelqu'un a mis une adresse fixe à la main dans la plage du DHCP). Les autres machines envoient leurs messages tantôt à l'une, tantôt à l'autre (leur table ARP change). Symptômes : connexion qui va et vient, message Windows « conflit d'adresse IP ».</p>
+<ul>
+<li>Pour trouver le coupable : <code>arp -a</code> sur un PC voisin montre la MAC associée à l'adresse ; dans le switch, <code>show mac address-table address &lt;MAC&gt;</code> donne le port où elle est branchée.</li>
+<li>Solution : remettre la machine fautive en DHCP, ou lui donner une adresse fixe <strong>hors de la plage DHCP</strong>, et la noter dans le plan d'adressage.</li>
+</ul>
+<p><strong>La boucle réseau.</strong> Quelqu'un a branché les deux bouts d'un même câble dans deux prises, ou ajouté un petit switch de bureau relié deux fois. Si le Spanning Tree ne l'arrête pas (petit switch bas de gamme, STP désactivé), c'est la tempête de broadcast du chapitre 7.4. Symptômes : <strong>tout un étage ou tout le réseau devient inutilisable d'un coup</strong>, les voyants des switchs clignotent comme des fous, les switchs sont surchargés.</p>
+<ul>
+<li>Réflexe : « Qu'est-ce qui a été branché juste avant ? ». Débranche ce qui vient d'être ajouté.</li>
+<li>Sinon, dans les journaux du switch (<code>show logging</code>), cherche les messages de boucle ou de MAC qui saute d'un port à l'autre ; débranche les ports suspects un par un jusqu'à ce que le réseau revienne.</li>
+<li>Prévention : Spanning Tree actif partout, et une protection sur les ports des bureaux (BPDU Guard chez Cisco) qui coupe automatiquement un port si un switch inconnu y apparaît.</li>
+</ul>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> la panne est réparée. Est-ce fini ?</p></aside>
+
+<h2><span class="sp">10.9</span>Rédiger le compte rendu</h2>
+<p>Non, ce n'est pas fini. Une panne qu'on n'a pas écrite reviendra, et le prochain technicien recommencera de zéro. Dans le ticket, rédige un court <strong>compte rendu</strong> :</p>
+<pre class="cli"><code>Symptôme :    Poste COMPTA-07 sans Internet depuis 8 h 50 (1 seul poste touché).
+Diagnostic :  ipconfig → 169.254.88.3. Autres postes du bureau OK.
+              Port gi1/0/14 du SW-ETAGE2 dans le VLAN 90 (invités) au lieu de 10.
+Cause :       Port modifié lors du déménagement d'hier (ticket 4510).
+Solution :    Port remis en VLAN 10, ipconfig /renew → 10.0.10.57. Testé avec l'utilisatrice.
+Prévention :  Tableau de brassage mis à jour. Vérifier les ports après chaque déménagement.</code></pre>
+<p>Cinq lignes : <strong>symptôme, diagnostic, cause, solution, prévention</strong>. C'est ce que ton responsable lira, et c'est ce qui fera de toi quelqu'un à qui on confie des choses de plus en plus importantes.</p>
+
+<h2>Et après ce cours ?</h2>
+<p>Tu as maintenant les bases d'un technicien réseau : tu sais comment l'information voyage, comment un réseau d'entreprise est construit et protégé, comment réaliser les tâches courantes et comment chercher une panne avec méthode. Pour aller plus loin et le prouver à un employeur :</p>
+<ul>
+<li><strong>Pratique</strong> chaque procédure des chapitres 9 et 10 dans Packet Tracer (chapitre 8.5), jusqu'à pouvoir les faire sans regarder.</li>
+<li><strong>Vise une certification</strong> : la plus connue pour débuter est le <strong>CCNA</strong> de Cisco ; la <strong>CompTIA Network+</strong> est une autre option reconnue. Ce cours en couvre les fondations.</li>
+<li><strong>Postes d'entrée</strong> : technicien support (helpdesk), technicien de proximité, technicien réseau, souvent accessibles en alternance.</li>
+</ul>
+
+<h2>À toi : trois cas réels</h2>
+<ol>
+<li><p>Tout le 2e étage n'a plus rien depuis 10 h 15. Le 1er étage fonctionne. Par où commences-tu ?</p></li>
+<li><p>Un utilisateur : <code>ping 8.8.8.8</code> répond, <code>nslookup google.fr</code> répond « délai dépassé ». Quelle est la panne, et que vérifies-tu ?</p></li>
+<li><p>Tous les nouveaux visiteurs du Wi-Fi invités sont en 169.254 depuis ce matin ; ceux arrivés hier fonctionnent. Cause probable ?</p></li>
+</ol>
+<p><em>Réponses : 1. Tout un étage touché, l'autre non : la panne est commune à l'étage. Va voir le switch de l'étage 2 et son lien vers le cœur (allumé ? voyants ? alimentation ? câble de liaison ?), et demande ce qui a changé vers 10 h 15. Inutile de regarder les PC un par un. 2. Le DNS : Internet est joignable par adresse, mais le serveur DNS ne répond pas. Vérifie quel DNS utilise le poste (<code>ipconfig /all</code>), si ce serveur répond (<code>ping</code>), si le service DNS tourne, et si le pare-feu laisse passer le port 53. 3. La plage DHCP des invités est pleine : ceux d'hier ont encore leur bail, les nouveaux n'ont plus d'adresse. Agrandir la plage ou raccourcir la durée des baux.</em></p>

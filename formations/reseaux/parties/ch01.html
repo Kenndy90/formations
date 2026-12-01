@@ -1,0 +1,119 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> faire voyager une information d'une machine à une autre. On part du cas le plus simple : deux ordinateurs, reliés par un câble.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> comment un message passe d'une machine à une autre, et tu pourras l'expliquer étape par étape.</p>
+<p><strong>Pour qu'une information passe d'une machine à une autre :</strong></p>
+<ol>
+<li>elle est convertie en <strong>bits</strong>, des 0 et des 1 ;</li>
+<li>ces bits sont convertis en <strong>signal</strong> (électrique, lumineux ou radio) ;</li>
+<li>le signal est acheminé sur le <strong>support</strong> (câble, fibre ou air) jusqu'à l'autre machine ;</li>
+<li>l'autre machine fait le chemin inverse : signal, puis bits, puis information.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">1.1</span>Comment et pourquoi l'information est-elle convertie en bits ?</h2>
+<p>Un ordinateur ne comprend que deux choses : <strong>0</strong> et <strong>1</strong>. Pourquoi ? Parce qu'à l'intérieur, tout est fait de minuscules interrupteurs électriques. Un interrupteur n'a que deux états : <strong>éteint</strong> (on dit 0) ou <strong>allumé</strong> (on dit 1). Un 0 ou un 1 s'appelle un <strong>bit</strong>.</p>
+<p>Or toi, l'information que tu veux envoyer peut être :</p>
+<ul>
+<li>un fichier,</li>
+<li>un texte,</li>
+<li>une image,</li>
+<li>une vidéo, un son, etc.</li>
+</ul>
+<p>Ce ne sont pas des 0 ni des 1. Ton ordinateur ne comprend pas ça. Et si on envoyait l'information telle qu'elle est, l'autre ordinateur ne saurait pas non plus de quoi on parle.</p>
+<p>Donc on <strong>convertit l'information en langage machine</strong>, une suite de 0 et de 1, pour permettre la communication entre les machines. Comment ? Avec un <strong>tableau de correspondance</strong> que toutes les machines connaissent. Le plus célèbre pour le texte s'appelle <strong>ASCII</strong> : il donne un numéro à chaque lettre. « A » vaut 65, « B » vaut 66, « a » vaut 97, l'espace vaut 32.</p>
+<p>Puis ce numéro est écrit en <strong>binaire</strong>, c'est-à-dire avec seulement des 0 et des 1. 65 s'écrit <code>01000001</code>. On utilise toujours des paquets de 8 bits : un paquet de 8 bits s'appelle un <strong>octet</strong>. Une lettre simple = un octet.</p>
+<aside class="encadre repere"><p><strong>Compter en binaire, en une minute.</strong> En temps normal tu comptes avec 10 chiffres (0 à 9). En binaire, il n'y en a que deux. Chaque case d'un octet vaut, de droite à gauche : 1, 2, 4, 8, 16, 32, 64, 128. On additionne les cases qui contiennent un 1. <code>01000001</code> → la case 64 et la case 1 sont à 1 → 64 + 1 = <strong>65</strong> → « A ».</p></aside>
+<p>Pour une image, c'est la même idée : l'image est découpée en petits points (les pixels), et la couleur de chaque point devient un numéro, donc des bits. Pour un son, on mesure la hauteur de l'onde des milliers de fois par seconde, et chaque mesure devient un numéro. <strong>Tout ce qui est dans un ordinateur, sans exception, est une suite de bits.</strong></p>
+<p>Essaie : tape un mot, et regarde ce que voit vraiment ton ordinateur.</p>
+<figure class="anim" data-anim="texte-bits"></figure>
+<p>Et voici, pas à pas, ce qui se passe à l'intérieur de ton PC quand tu tapes une lettre et que tu l'envoies.</p>
+<figure class="anim" data-anim="film-bits"></figure>
+<p>Les pièces du PC qui entrent en jeu :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Pièce</p></th><th><p>Son rôle dans l'envoi</p></th></tr>
+<tr><td><p>Le clavier</p></td><td><p>Quand tu appuies sur une touche, il envoie le numéro de cette touche à l'ordinateur.</p></td></tr>
+<tr><td><p>Le processeur (CPU)</p></td><td><p>Le « cerveau ». Il exécute les programmes, comme ta messagerie, et prépare le message à envoyer.</p></td></tr>
+<tr><td><p>La mémoire vive (RAM)</p></td><td><p>Le « plan de travail ». Le message y est rangé, sous forme de bits, pendant qu'on le prépare.</p></td></tr>
+<tr><td><p>La carte réseau</p></td><td><p>La « porte de sortie ». Elle reçoit les bits et les transforme en signal sur le câble ou en ondes Wi-Fi.</p></td></tr>
+</table></div>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> l'information est convertie en bits. Mais un bit, c'est une idée, un interrupteur allumé ou éteint dans la machine. Les bits ne peuvent pas voyager tels quels dans un câble. Comment faire passer une suite de 0 et de 1 dans un câble ?</p></aside>
+
+<h2><span class="sp">1.2</span>Des bits au signal</h2>
+<p>Un câble ne transporte qu'une chose : de l'électricité (ou de la lumière pour une fibre, des ondes pour le Wi-Fi). Il faut donc <strong>traduire chaque bit en quelque chose de physique</strong>, que l'autre côté pourra mesurer.</p>
+<p>L'idée la plus simple : <strong>1 = je mets du courant, 0 = je n'en mets pas</strong>. Exactement comme une lampe torche qu'on allume et qu'on éteint pour faire des signaux la nuit. C'est la carte réseau qui fait ce travail. Elle envoie les bits les uns après les autres, à un rythme très régulier : c'est un envoi <strong>en série</strong>.</p>
+<p>Ce courant qui change pour représenter des bits s'appelle un <strong>signal</strong>. Transformer des bits en signal s'appelle <strong>coder</strong> (ou moduler). Le chemin inverse, retrouver les bits à partir du signal, s'appelle <strong>décoder</strong> (ou démoduler). C'est d'ailleurs l'origine du mot <strong>modem</strong> : MOdulateur-DÉModulateur.</p>
+<p>Selon le support, le signal change de forme :</p>
+<ul>
+<li><strong>Câble en cuivre</strong> : le signal est une tension électrique, haute ou basse.</li>
+<li><strong>Fibre optique</strong> : le signal est de la lumière, allumée ou éteinte, envoyée par un petit laser.</li>
+<li><strong>Wi-Fi</strong> : le signal est une onde radio dont on change la forme.</li>
+</ul>
+<figure class="anim" data-anim="bits-signal"></figure>
+<figure class="anim" data-anim="film-signal"></figure>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> on a un signal. Mais sur quoi le fait-on voyager ? Un câble électrique de lampe ferait-il l'affaire ?</p></aside>
+
+<h2><span class="sp">1.3</span>Le chemin : câble en cuivre, fibre, air</h2>
+<p>Un câble de lampe ne convient pas : le signal y serait abîmé par les parasites électriques autour (moteurs, néons, autres câbles). Il faut des supports faits pour ça.</p>
+<p><strong>Le câble en cuivre à paires torsadées</strong>, appelé souvent <strong>câble Ethernet</strong> ou <strong>câble RJ45</strong> (du nom de sa prise). Dedans, 8 petits fils de cuivre, tordus deux par deux. Pourquoi tordus ? Parce qu'un parasite touche alors les deux fils d'une paire de la même façon, et la carte réseau peut l'annuler en comparant les deux. Limite : <strong>100 mètres</strong> au maximum. Au-delà, le signal est trop faible. On les classe en catégories : Cat 5e (1 Gbit/s), Cat 6, Cat 6a (10 Gbit/s).</p>
+<p><strong>La fibre optique</strong> : un fil de verre plus fin qu'un cheveu. La lumière y rebondit sur les parois sans pouvoir sortir. Avantages : très rapide, insensible aux parasites électriques, va très loin (de quelques centaines de mètres à des dizaines de kilomètres). Inconvénient : plus fragile et plus chère à installer.</p>
+<p><strong>L'air</strong> : le Wi-Fi et la 4G/5G. Pas de câble, donc on peut bouger. Mais l'onde traverse mal les murs épais, et tout le monde partage la même « portion d'air ». On en reparlera au chapitre 2.</p>
+<div class="table-wrap"><table>
+<tr><th><p>Support</p></th><th><p>Signal</p></th><th><p>Distance</p></th><th><p>Où on le trouve</p></th></tr>
+<tr><td><p>Cuivre (RJ45)</p></td><td><p>Électrique</p></td><td><p>100 m</p></td><td><p>Du PC à la prise murale, de la prise à l'armoire</p></td></tr>
+<tr><td><p>Fibre optique</p></td><td><p>Lumière</p></td><td><p>Jusqu'à des dizaines de km</p></td><td><p>Entre bâtiments, entre étages, jusqu'à ta box</p></td></tr>
+<tr><td><p>Air (Wi-Fi)</p></td><td><p>Onde radio</p></td><td><p>Quelques dizaines de m</p></td><td><p>Téléphones, portables, objets connectés</p></td></tr>
+</table></div>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le signal arrive de l'autre côté. Mais comment l'autre machine sait-elle où commence un bit et où finit le suivant ? Si elle mesure trop vite ou trop lentement, elle lira n'importe quoi.</p></aside>
+
+<h2><span class="sp">1.4</span>De l'autre côté : retrouver les bits</h2>
+<p>Imagine que je t'envoie « 1 1 1 1 » avec une lampe torche : je l'allume pendant 4 secondes. Toi, tu vois une lumière allumée pendant 4 secondes. Combien de 1 ? Tu ne peux le savoir que si on s'est mis d'accord sur la durée d'un bit, par exemple une seconde.</p>
+<p>Les machines font pareil. Elles se mettent d'accord sur un <strong>rythme</strong>, comme un métronome : c'est l'<strong>horloge</strong>. Le récepteur regarde le signal à chaque tic de l'horloge, et note 0 ou 1.</p>
+<p>Mais deux horloges finissent toujours par se décaler un peu. Alors on ajoute deux astuces :</p>
+<ul>
+<li><strong>Au début de chaque envoi</strong>, l'émetteur envoie une suite connue, comme <code>10101010…</code>. Le récepteur s'en sert pour caler son horloge. On appelle ça le <strong>préambule</strong>.</li>
+<li><strong>Le codage fait changer le signal souvent</strong>, même quand on envoie beaucoup de 1 à la suite. Chaque changement permet au récepteur de se recaler.</li>
+</ul>
+<p>Ensuite, le récepteur a ses bits. Il les regroupe par 8 (les octets), consulte le même tableau de correspondance (ASCII pour le texte), et retrouve « Salut ». La conversion est faite à l'envers.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> et si un parasite transforme un 0 en 1 en chemin ? Le récepteur lira un mauvais message sans le savoir.</p></aside>
+
+<h2><span class="sp">1.5</span>Et si un bit arrive abîmé ?</h2>
+<p>Ça arrive tout le temps : un câble trop long, un néon à côté, un micro-ondes près du Wi-Fi. Un 0 devient 1. « A » devient « C ». Il faut au moins <strong>s'en rendre compte</strong>.</p>
+<p>Astuce simple : l'émetteur ajoute un <strong>bit de contrôle</strong>. Il compte les 1 de l'octet. S'il y en a un nombre impair, il ajoute un 1 pour que le total soit pair ; sinon il ajoute un 0. Le récepteur recompte : si le nombre de 1 est impair, <strong>un bit a changé en route</strong>. On jette et on redemande. Ce bit s'appelle le <strong>bit de parité</strong>.</p>
+<figure class="anim" data-anim="parite"></figure>
+<p>Le bit de parité a un défaut : si deux bits changent, le total redevient pair et on ne voit rien. Les vrais réseaux utilisent donc un calcul plus costaud sur tout le message, qui donne un « résumé » de 4 octets. Si un seul bit change, le résumé change. Ce calcul s'appelle le <strong>CRC</strong> (contrôle de redondance cyclique), et le résumé collé à la fin du message s'appelle le <strong>FCS</strong>. Tu le reverras au chapitre 2.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le message arrive, et on sait vérifier qu'il est intact. Mais en combien de temps ? Envoyer une photo prend une seconde, un film une heure. De quoi dépend la vitesse ?</p></aside>
+
+<h2><span class="sp">1.6</span>La vitesse : combien de bits par seconde</h2>
+<p>La vitesse d'un réseau se mesure en <strong>bits par seconde</strong> : combien de 0 et de 1 passent chaque seconde. On l'appelle le <strong>débit</strong>.</p>
+<ul>
+<li>1 kbit/s = 1 000 bits par seconde (kilo)</li>
+<li>1 Mbit/s = 1 million de bits par seconde (méga)</li>
+<li>1 Gbit/s = 1 milliard de bits par seconde (giga)</li>
+</ul>
+<p><strong>Attention au piège</strong> : les tailles de fichiers se comptent en <strong>octets</strong> (o, ou B en anglais), et un octet = 8 bits. Un fichier de 100 Mo, ce sont 800 Mbit. Avec une connexion à 100 Mbit/s, il faut donc environ 8 secondes, pas 1.</p>
+<aside class="encadre repere"><p><strong>La formule :</strong> temps (en secondes) = taille du fichier en bits ÷ débit en bits par seconde. N'oublie pas de multiplier les octets par 8.</p></aside>
+<figure class="anim" data-anim="debit"></figure>
+<p>Un deuxième mot à connaître : la <strong>latence</strong>. C'est le temps que met <em>un seul</em> bit pour faire le trajet. Le débit, c'est la largeur de l'autoroute ; la latence, c'est la longueur du trajet. Une visio a besoin d'une latence faible ; un téléchargement a surtout besoin d'un gros débit.</p>
+
+<h2>Ce qu'il faut retenir du chapitre 1</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Mot</p></th><th><p>En une phrase</p></th></tr>
+<tr><td><p>Bit</p></td><td><p>Un 0 ou un 1, la plus petite information possible.</p></td></tr>
+<tr><td><p>Octet</p></td><td><p>Un paquet de 8 bits ; une lettre simple tient dans un octet.</p></td></tr>
+<tr><td><p>ASCII</p></td><td><p>Le tableau qui donne un numéro à chaque lettre.</p></td></tr>
+<tr><td><p>Signal</p></td><td><p>Le courant, la lumière ou l'onde qui représente les bits sur le support.</p></td></tr>
+<tr><td><p>Carte réseau</p></td><td><p>La pièce du PC qui transforme les bits en signal et inversement.</p></td></tr>
+<tr><td><p>Préambule, horloge</p></td><td><p>Ce qui permet au récepteur de lire les bits au bon rythme.</p></td></tr>
+<tr><td><p>Parité, CRC</p></td><td><p>Des calculs qui révèlent qu'un bit a été abîmé en route.</p></td></tr>
+<tr><td><p>Débit, latence</p></td><td><p>Combien de bits passent par seconde ; combien de temps dure le trajet.</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Écris la lettre « B » (numéro 66) en binaire sur 8 bits.</p></li>
+<li><p>Pourquoi ne peut-on pas faire de câble RJ45 de 150 mètres ?</p></li>
+<li><p>On reçoit l'octet <code>10110000</code> suivi du bit de parité <code>0</code> (parité paire). Le message est-il intact ?</p></li>
+<li><p>Combien de temps pour envoyer un fichier de 50 Mo avec une connexion à 20 Mbit/s ?</p></li>
+</ol>
+<p><em>Réponses : 1. 66 = 64 + 2 → <code>01000010</code>. 2. Au-delà de 100 mètres, le signal électrique est trop affaibli et le récepteur ne sait plus distinguer les 0 des 1. On passe alors à la fibre. 3. Il y a trois 1 dans <code>10110000</code>, plus le bit de parité 0 : total impair. Un bit a changé, le message est abîmé. 4. 50 Mo × 8 = 400 Mbit ; 400 ÷ 20 = 20 secondes.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 2 :</strong> avec deux machines et un câble, tout marche. Mais au bureau, ils sont dix, puis cinquante. Faut-il tirer un câble entre chaque paire de machines ? Et si tout le monde parle en même temps ?</p></aside>

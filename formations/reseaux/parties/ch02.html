@@ -1,0 +1,111 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> au chapitre 1, il y avait deux machines et un câble. Maintenant, il y a dix, cinquante, cent machines dans le même bâtiment, et chacune doit pouvoir parler à chacune.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> comment on relie toutes les machines d'un même lieu, comment chacune est reconnue, et comment un message arrive à la bonne machine et pas aux autres.</p>
+<p><strong>Pour qu'un message aille à la bonne machine dans une même pièce :</strong></p>
+<ol>
+<li>toutes les machines sont branchées sur une boîte centrale, le <strong>switch</strong> ;</li>
+<li>chaque machine a un nom unique gravé dans sa carte réseau, l'<strong>adresse MAC</strong> ;</li>
+<li>le message est mis dans une enveloppe, la <strong>trame</strong>, qui porte l'adresse MAC du destinataire et celle de l'expéditeur ;</li>
+<li>le switch lit l'adresse du destinataire et envoie la trame seulement vers la bonne prise.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">2.1</span>Relier chacun à tout le monde : pourquoi c'est impossible</h2>
+<p>Première idée : on garde la solution du chapitre 1 et on tire un câble entre chaque paire de machines. Avec 3 machines, il faut 3 câbles. Facile.</p>
+<p>Avec 10 machines ? Chaque machine doit être reliée aux 9 autres. 10 × 9 = 90, mais chaque câble relie deux machines, donc on divise par 2 : <strong>45 câbles</strong>. Et chaque PC doit avoir 9 cartes réseau ! Avec 100 machines : 4 950 câbles. C'est impossible à installer, à payer et à dépanner.</p>
+<aside class="encadre repere"><p><strong>La formule :</strong> pour relier n machines chacune à chacune, il faut n × (n − 1) ÷ 2 câbles. Ce montage s'appelle un <strong>maillage complet</strong>.</p></aside>
+<figure class="anim" data-anim="maillage"></figure>
+<p>Bien meilleure idée : chaque machine a <strong>un seul câble</strong>, qui va vers <strong>une boîte au centre</strong>. La boîte fait le lien entre tout le monde. 100 machines = 100 câbles. Cette forme, avec une boîte au centre, s'appelle une <strong>topologie en étoile</strong>. C'est celle de tous les réseaux d'aujourd'hui.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> que fait exactement cette boîte du centre quand elle reçoit un message ?</p></aside>
+
+<h2><span class="sp">2.2</span>Un point central, et le problème des messages qui se cognent</h2>
+<p>La première boîte inventée était très bête. Elle recevait un signal sur une prise et le recopiait <strong>sur toutes les autres prises</strong>. Comme une multiprise. Ce boîtier s'appelle un <strong>hub</strong> (concentrateur, en français).</p>
+<p>Deux problèmes apparaissent tout de suite :</p>
+<ol>
+<li><strong>Tout le monde reçoit tout.</strong> Le message de la comptable pour le directeur arrive aussi chez le stagiaire. Chaque machine doit lire chaque message pour voir s'il est pour elle.</li>
+<li><strong>Les messages se cognent.</strong> Si deux machines envoient en même temps, leurs signaux se mélangent dans le hub et deviennent illisibles. On appelle ça une <strong>collision</strong>. Les deux doivent attendre un temps au hasard et recommencer. Plus il y a de machines, plus il y a de collisions, et plus le réseau ralentit.</li>
+</ol>
+<figure class="anim" data-anim="collision"></figure>
+<p>Pour régler ces deux problèmes, il faudrait que la boîte envoie le message <strong>seulement vers le destinataire</strong>. Mais pour cela, elle doit savoir <em>qui</em> est le destinataire.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> comment désigner une machine précise parmi cinquante ? Il faut que chacune ait un nom unique.</p></aside>
+
+<h2><span class="sp">2.3</span>Donner un nom à chaque machine : l'adresse MAC</h2>
+<p>Chaque carte réseau sort de l'usine avec un numéro unique au monde, gravé dedans. Comme le numéro de série d'un téléphone. Ce numéro s'appelle l'<strong>adresse MAC</strong> (MAC = Media Access Control, « contrôle d'accès au support »). On l'appelle aussi <strong>adresse physique</strong>.</p>
+<p>Elle fait 48 bits, soit 6 octets. On l'écrit en <strong>hexadécimal</strong>, une façon courte d'écrire les octets avec les chiffres 0 à 9 et les lettres A à F. Exemple : <code>3C:52:82:1A:9F:04</code>.</p>
+<ul>
+<li>La première moitié (<code>3C:52:82</code>) identifie le <strong>fabricant</strong> de la carte (Intel, Apple, Samsung…).</li>
+<li>La seconde moitié (<code>1A:9F:04</code>) est le numéro de la carte chez ce fabricant.</li>
+</ul>
+<aside class="encadre repere"><p><strong>Voir la tienne :</strong> sous Windows, ouvre l'invite de commandes et tape <code>ipconfig /all</code>. Cherche la ligne « Adresse physique ». Sur un téléphone, elle est dans Paramètres → À propos → Adresse MAC Wi-Fi. Le chapitre 8 te montre ces outils en détail.</p></aside>
+<p>Une adresse MAC spéciale : <code>FF:FF:FF:FF:FF:FF</code> (tous les bits à 1). Elle veut dire « <strong>tout le monde</strong> ». Un message envoyé à cette adresse est un <strong>broadcast</strong> (diffusion) : toutes les machines du réseau local le reçoivent. On s'en sert pour poser une question à tout le monde quand on ne sait pas à qui la poser.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> chaque machine a un nom. Mais où écrit-on le nom du destinataire, pour que la boîte du centre puisse le lire ?</p></aside>
+
+<h2><span class="sp">2.4</span>Mettre le message dans une enveloppe : la trame</h2>
+<p>Quand tu postes une lettre, tu ne donnes pas la feuille nue au facteur. Tu la mets dans une enveloppe, avec l'adresse du destinataire et la tienne. La carte réseau fait pareil : elle met les bits du message dans une <strong>enveloppe numérique</strong>. Cette enveloppe s'appelle une <strong>trame</strong> (frame, en anglais). Le format utilisé presque partout est la <strong>trame Ethernet</strong>.</p>
+<div class="table-wrap"><table>
+<tr><th><p>Partie de l'enveloppe</p></th><th><p>Taille</p></th><th><p>À quoi elle sert</p></th></tr>
+<tr><td><p>Préambule</p></td><td><p>8 octets</p></td><td><p>Caler l'horloge du récepteur (chapitre 1.4)</p></td></tr>
+<tr><td><p>MAC du destinataire</p></td><td><p>6 octets</p></td><td><p>À qui c'est</p></td></tr>
+<tr><td><p>MAC de l'expéditeur</p></td><td><p>6 octets</p></td><td><p>De qui ça vient</p></td></tr>
+<tr><td><p>Type</p></td><td><p>2 octets</p></td><td><p>Ce qu'il y a dans l'enveloppe</p></td></tr>
+<tr><td><p>Données</p></td><td><p>46 à 1 500 octets</p></td><td><p>Le message lui-même</p></td></tr>
+<tr><td><p>FCS</p></td><td><p>4 octets</p></td><td><p>Le contrôle d'erreur CRC (chapitre 1.5)</p></td></tr>
+</table></div>
+<p>Remarque deux choses :</p>
+<ul>
+<li>Une trame transporte <strong>au maximum 1 500 octets</strong> de données. Un fichier plus gros est découpé en morceaux, chacun dans sa trame. Cette taille maximale s'appelle la <strong>MTU</strong>.</li>
+<li>L'expéditeur écrit aussi <strong>sa propre adresse</strong>. On va voir que c'est très utile à la boîte du centre.</li>
+</ul>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> la trame porte l'adresse du destinataire. Mais comment la boîte du centre sait-elle sur laquelle de ses prises se trouve cette adresse ?</p></aside>
+
+<h2><span class="sp">2.5</span>Le switch, la boîte qui apprend qui est où</h2>
+<p>On remplace le hub par une boîte plus intelligente : le <strong>switch</strong> (commutateur, en français). Elle a la même forme, avec beaucoup de prises (on dit des <strong>ports</strong>). Mais elle a un carnet.</p>
+<p>Voici comment elle le remplit, tout seul, sans que personne ne le configure :</p>
+<ol>
+<li>Une trame arrive sur le port 3. L'adresse de l'expéditeur est <code>AA</code>. Le switch note : « AA est derrière le port 3 ».</li>
+<li>Il regarde l'adresse du destinataire, <code>BB</code>. S'il la connaît déjà, il envoie la trame <strong>seulement</strong> sur le bon port.</li>
+<li>S'il ne la connaît pas encore, il fait comme le hub une seule fois : il l'envoie sur tous les ports sauf celui d'arrivée. On appelle ça l'<strong>inondation</strong>. Quand BB répondra, le switch apprendra où il est.</li>
+</ol>
+<p>Ce carnet s'appelle la <strong>table d'adresses MAC</strong>. Les entrées s'effacent après 5 minutes sans nouvelles, pour suivre les machines qu'on débranche ou qu'on déplace.</p>
+<figure class="anim" data-anim="film-switch"></figure>
+<p>Résultat : chaque port devient comme un câble privé entre la machine et le switch. Les messages ne vont plus chez tout le monde, et <strong>il n'y a plus de collisions</strong>, car chaque câble peut envoyer et recevoir en même temps (on dit qu'il fonctionne en <strong>full-duplex</strong>). C'est pour ça qu'on ne trouve plus de hubs aujourd'hui.</p>
+<p>Tout ce qui est relié par des switchs, dans un même lieu, forme un <strong>réseau local</strong> (LAN, chapitre 0). Toutes les machines qui reçoivent le même broadcast forment un <strong>domaine de diffusion</strong>.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> les ordinateurs fixes ont un câble. Mais les téléphones et les portables bougent sans arrêt. Comment les relier sans câble ?</p></aside>
+
+<h2><span class="sp">2.6</span>Sans câble : le Wi-Fi</h2>
+<p>Pour se passer de câble, on remplace le signal électrique par une <strong>onde radio</strong>, comme une radio FM, mais à très courte distance. Une boîte reçoit ces ondes et les relie au réseau câblé : c'est le <strong>point d'accès Wi-Fi</strong> (borne Wi-Fi). Ta box en contient un.</p>
+<p>Le Wi-Fi utilise les mêmes adresses MAC et presque la même trame qu'Ethernet. Mais il a un gros problème : <strong>l'air est partagé</strong>, comme dans le hub. Si deux téléphones parlent en même temps sur la même fréquence, collision. Alors en Wi-Fi :</p>
+<ul>
+<li>chacun <strong>écoute avant de parler</strong>, et attend que l'air soit libre ;</li>
+<li>le récepteur <strong>confirme</strong> chaque trame reçue ; sans confirmation, l'émetteur recommence.</li>
+</ul>
+<p>Le Wi-Fi utilise trois bandes de fréquences :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Bande</p></th><th><p>Avantage</p></th><th><p>Inconvénient</p></th></tr>
+<tr><td><p>2,4 GHz</p></td><td><p>Traverse bien les murs, va loin</p></td><td><p>Plus lent, encombré (voisins, micro-ondes, Bluetooth)</p></td></tr>
+<tr><td><p>5 GHz</p></td><td><p>Plus rapide, moins encombré</p></td><td><p>Traverse moins bien les murs</p></td></tr>
+<tr><td><p>6 GHz (Wi-Fi 6E et 7)</p></td><td><p>Très rapide, très peu encombré</p></td><td><p>Courte portée, appareils récents seulement</p></td></tr>
+</table></div>
+<p>Le nom du réseau Wi-Fi que tu vois sur ton téléphone s'appelle le <strong>SSID</strong>. Pour que le réseau ne soit pas ouvert à tous, on met un mot de passe : on verra au chapitre 6 comment cela protège vraiment.</p>
+
+<h2>Ce qu'il faut retenir du chapitre 2</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Mot</p></th><th><p>En une phrase</p></th></tr>
+<tr><td><p>Topologie en étoile</p></td><td><p>Toutes les machines branchées sur une boîte centrale.</p></td></tr>
+<tr><td><p>Hub</p></td><td><p>Boîte ancienne qui recopie tout partout : collisions.</p></td></tr>
+<tr><td><p>Adresse MAC</p></td><td><p>Numéro unique gravé dans chaque carte réseau.</p></td></tr>
+<tr><td><p>Broadcast</p></td><td><p>Message pour tout le monde (adresse FF:FF:FF:FF:FF:FF).</p></td></tr>
+<tr><td><p>Trame</p></td><td><p>L'enveloppe qui porte les MAC et le message.</p></td></tr>
+<tr><td><p>Switch</p></td><td><p>Boîte qui apprend sur quel port est chaque MAC et envoie au bon endroit.</p></td></tr>
+<tr><td><p>Point d'accès, SSID</p></td><td><p>La borne Wi-Fi et le nom du réseau sans fil.</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Combien de câbles faut-il pour relier 6 machines chacune à chacune ? Et avec un switch ?</p></li>
+<li><p>Un switch vient d'être allumé. Le PC A envoie une trame au PC B. Que fait le switch ?</p></li>
+<li><p>Dans <code>F0:18:98:4C:21:7E</code>, quelle partie désigne le fabricant ?</p></li>
+<li><p>Ton téléphone capte mal le Wi-Fi dans la chambre du fond, derrière deux murs. Quelle bande va mieux passer ?</p></li>
+</ol>
+<p><em>Réponses : 1. 6 × 5 ÷ 2 = 15 câbles ; avec un switch, 6 câbles. 2. Il note que la MAC de A est sur le port d'arrivée, puis, comme il ne connaît pas encore B, il envoie la trame sur tous les autres ports (inondation). 3. Les trois premiers octets, <code>F0:18:98</code>. 4. La bande 2,4 GHz, qui traverse mieux les murs.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 3 :</strong> ton réseau local marche. Mais Moussa est à Paris, dans un autre réseau. L'adresse MAC ne dit pas <em>où</em> est une machine, seulement <em>qui</em> elle est. Comment trouver le chemin vers une machine située dans un autre réseau, à l'autre bout du monde ?</p></aside>

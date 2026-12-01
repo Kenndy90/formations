@@ -61,11 +61,26 @@
   }
   function splitTitle(t) {
     // « Module 3 — Si tu… Enfin… presque. » → numéro, phrase, chute
-    const m = t.match(/^(Module \d+)\s+—\s+(.*)$/);
+    const m = t.match(/^((?:Module|Chapitre) \d+)\s+—\s+(.*)$/);
     let num = m ? m[1] : '', rest = m ? m[2] : t, chute = '';
     const e = rest.match(/^(.*?)\s*(Enfin… .*)$/);
     if (e) { rest = e[1]; chute = e[2]; }
     return { num, rest, chute };
+  }
+
+  /* ---------- menu principal : accueil et passage d'une formation à l'autre ---------- */
+  const menu = document.getElementById('menu-f'), menuList = document.getElementById('menu-list');
+  async function fillMenu(curId) {
+    if (!menuList) return;
+    const cat = await catalogue();
+    menuList.innerHTML = '<a href="#">Accueil<small>Toutes les formations</small></a><hr>' + cat.formations.map(c => c.statut === 'disponible'
+      ? `<a href="#${c.id}" class="${c.id === curId ? 'cur' : ''}">${esc(c.titre)}</a>`
+      : `<span>${esc(c.titre)}<small>En préparation</small></span>`).join('');
+  }
+  if (menu) {
+    document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
+    menuList.addEventListener('click', e => { if (e.target.closest('a')) menu.open = false; });
   }
 
   /* ---------- vues ---------- */
@@ -83,7 +98,7 @@
         return `<div class="card soon"><span class="pill">En préparation</span><h3>${esc(c.titre)}</h3><p class="hook">${esc(c.accroche)}</p></div>`;
       }
       const f = await formation(c.id);
-      const n = f.parties.length, done = store.count(c.id);
+      const n = f.parties.length, done = f.parties.filter(p => store.isRead(c.id, p.id)).length;
       const anims = f.parties.reduce((s, p) => s + (p.animations || 0), 0);
       return `<a class="card" href="#${c.id}"><span class="pill">Disponible</span><h3>${esc(c.titre)}</h3><p class="hook">${esc(c.accroche)}</p>
         <div class="meta"><span>${n} parties</span><span>${anims} animations</span><span>${done}/${n} lues</span></div>
@@ -107,7 +122,7 @@
     setCrumbs([{ label: f.titre }]);
     document.title = f.titre + " · L'Établi";
     const firstUnread = f.parties.find(p => !store.isRead(f.id, p.id)) || f.parties[0];
-    const done = store.count(f.id);
+    const done = f.parties.filter(p => store.isRead(f.id, p.id)).length;
     app.innerHTML = `
       <section class="f-head">
         <span class="eyebrow">Formation · ${f.parties.length} parties</span>
@@ -167,11 +182,12 @@
     const read = store.isRead(f.id, p.id);
     app.innerHTML = `
       <div class="lesson">
-        <nav class="toc" aria-label="Sommaire"><h2>${esc(f.titre)}</h2><ol>${f.parties.map((q, j) =>
+        <nav class="toc" aria-label="Sommaire"><a class="toc-home" href="#${f.id}">← Sommaire de la formation</a><h2>${esc(f.titre)}</h2><ol>${f.parties.map((q, j) =>
           `<li><a href="#${f.id}-${q.id}" class="${j === idx ? 'cur' : ''} ${store.isRead(f.id, q.id) ? 'read' : ''}"><span class="n">${q.num}</span><span>${esc(q.sommaire)}</span></a></li>`).join('')}</ol></nav>
         <article class="article">
           <header class="l-head"><span class="eyebrow">${esc(t.num || p.court)}</span>
             <h1>${esc(t.rest)}${t.chute ? `<span class="presque">${esc(t.chute)}</span>` : ''}</h1></header>
+          ${p.video ? `<figure class="anim video-chap" data-anim="${esc(p.video)}"></figure>` : ''}
           <div id="part-body">${html}</div>
           <footer class="l-foot">
             <div class="read-row"><button class="btn ${read ? 'ghost' : ''}" id="mark-read" type="button">${read ? 'Partie lue ✓ (annuler)' : "J'ai lu cette partie"}</button>
@@ -200,9 +216,12 @@
     window.Kit.stopAll();
     try {
       const cat = await catalogue();
+      if (menu) menu.open = false;
+      fillMenu((cat.formations.filter(c => h === c.id || h.startsWith(c.id + '-')).sort((a, b) => b.id.length - a.id.length)[0] || {}).id);
       if (!h) { await viewHome(); }
       else {
-        const c = cat.formations.find(c => c.statut === 'disponible' && (h === c.id || h.startsWith(c.id + '-')));
+        // l'identifiant le plus long gagne : « reseaux-v1-m03 » appartient à reseaux-v1, pas à reseaux
+        const c = cat.formations.filter(c => c.statut === 'disponible' && (h === c.id || h.startsWith(c.id + '-'))).sort((a, b) => b.id.length - a.id.length)[0];
         if (!c) { await viewHome(); }
         else {
           const f = await formation(c.id);

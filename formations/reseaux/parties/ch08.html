@@ -1,0 +1,140 @@
+<aside class="encadre chapitre">
+<p><strong>Le grand problème de ce chapitre :</strong> tout ce que tu as appris est invisible. Pour vérifier une adresse, tester un chemin ou configurer un switch, il faut des outils pour voir et pour donner des ordres.</p>
+<p><strong>À la fin de ce chapitre, tu sauras</strong> ouvrir un terminal, utiliser les huit commandes de base du technicien réseau et lire ce qu'elles répondent, te connecter à un switch pour le configurer, regarder passer les messages avec Wireshark, et t'entraîner chez toi sans matériel.</p>
+<p><strong>Ta boîte à outils :</strong></p>
+<ol>
+<li>le <strong>terminal</strong>, une fenêtre où l'on tape des ordres ;</li>
+<li>les commandes pour <strong>voir</strong> la configuration (ipconfig) et <strong>tester</strong> le réseau (ping, tracert, nslookup) ;</li>
+<li>la connexion à un équipement par <strong>SSH</strong> ou par câble <strong>console</strong> ;</li>
+<li><strong>Wireshark</strong> pour voir les trames et paquets ;</li>
+<li>un <strong>simulateur</strong> pour s'entraîner.</li>
+</ol>
+</aside>
+
+<h2><span class="sp">8.1</span>Le terminal sous Windows et Linux</h2>
+<p>Pourquoi pas des menus et des boutons ? Parce que les équipements réseau, les serveurs et les outils de diagnostic se pilotent surtout en <strong>tapant des commandes</strong>. C'est plus rapide, ça marche à distance, et on peut copier-coller une procédure.</p>
+<p>La fenêtre où l'on tape s'appelle le <strong>terminal</strong> (ou invite de commandes, ou console).</p>
+<ul>
+<li><strong>Sous Windows</strong> : appuie sur la touche Windows, tape <code>cmd</code> puis Entrée (ou <code>powershell</code>, la version moderne : les commandes de ce chapitre marchent dans les deux). Pour certaines commandes, il faut l'ouvrir « en tant qu'administrateur » (clic droit).</li>
+<li><strong>Sous Linux et macOS</strong> : ouvre l'application « Terminal ».</li>
+</ul>
+<p>Une commande, c'est un mot, parfois suivi d'options. Tu tapes, tu appuies sur Entrée, la machine répond. Astuces : la flèche ↑ rappelle la commande précédente ; la touche Tab complète un mot ; <code>Ctrl + C</code> arrête une commande qui tourne.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> le terminal est ouvert. Quelles commandes faut-il connaître, et que veulent dire leurs réponses ?</p></aside>
+
+<h2><span class="sp">8.2</span>Les commandes de base, et comment lire leurs réponses</h2>
+<p><strong>1. Voir sa configuration : <code>ipconfig</code></strong> (Linux : <code>ip a</code> et <code>ip route</code>)</p>
+<pre class="cli"><code>C:\&gt; ipconfig /all
+Carte Ethernet Ethernet :
+   Adresse physique . . . . . . . . : 3C-52-82-1A-9F-04
+   DHCP activé. . . . . . . . . . . : Oui
+   Adresse IPv4. . . . . . . . . . .: 10.0.10.57
+   Masque de sous-réseau. . . . . . : 255.255.255.0
+   Passerelle par défaut. . . . . . : 10.0.10.1
+   Serveur DHCP . . . . . . . . . . : 10.0.40.5
+   Serveurs DNS. . . . . . . . . . .: 10.0.40.5</code></pre>
+<p>Tu retrouves tout le cours : adresse MAC (chapitre 2), IP, masque et passerelle (chapitre 3), DHCP et DNS (chapitre 5). <code>ipconfig /release</code> puis <code>ipconfig /renew</code> rendent l'adresse et en redemandent une au DHCP. <code>ipconfig /flushdns</code> vide le cache DNS du PC.</p>
+<p><strong>2. Tester si une machine répond : <code>ping</code></strong></p>
+<pre class="cli"><code>C:\&gt; ping 10.0.10.1
+Réponse de 10.0.10.1 : octets=32 temps=1 ms TTL=64
+Réponse de 10.0.10.1 : octets=32 temps&lt;1ms TTL=64
+Paquets : envoyés = 4, reçus = 4, perdus = 0 (perte 0%)</code></pre>
+<p><code>ping</code> envoie un petit message « tu es là ? » et attend « oui ». Il utilise un protocole spécial, <strong>ICMP</strong>, fait pour les messages de contrôle. Ce qu'il faut lire : les <strong>réponses</strong> (la machine est joignable), le <strong>temps</strong> (la latence, chapitre 1.6 : moins de 5 ms en local, 10 à 50 ms vers Internet) et les <strong>pertes</strong>. « Délai d'attente dépassé » veut dire : pas de réponse (machine éteinte, chemin coupé, ou pare-feu qui bloque le ping).</p>
+<p><strong>3. Voir le chemin : <code>tracert</code></strong> (Linux : <code>traceroute</code>)</p>
+<pre class="cli"><code>C:\&gt; tracert 8.8.8.8
+  1    &lt;1 ms   10.0.10.1        ← ta passerelle
+  2     2 ms   192.168.1.1      ← la box
+  3     9 ms   80.10.x.x        ← l'opérateur
+  …
+  9    14 ms   8.8.8.8          ← arrivé</code></pre>
+<p>Il liste chaque routeur traversé (chapitre 3.6). Si ça s'arrête à une étape, la coupure est juste après.</p>
+<p><strong>4. Tester le DNS : <code>nslookup</code></strong></p>
+<pre class="cli"><code>C:\&gt; nslookup intranet.societe.fr
+Serveur :   dc1.societe.local
+Address:    10.0.40.5
+Nom :       intranet.societe.fr
+Address:    10.0.40.20</code></pre>
+<p>Il demande au serveur DNS la traduction d'un nom. « Serveur introuvable » ou « Non-existent domain » : le problème est dans le DNS.</p>
+<p><strong>5. Les autres commandes utiles</strong></p>
+<div class="table-wrap"><table>
+<tr><th><p>Commande</p></th><th><p>Ce qu'elle montre</p></th></tr>
+<tr><td><p><code>arp -a</code></p></td><td><p>La table ARP : les IP et MAC des voisins (chapitre 3.5).</p></td></tr>
+<tr><td><p><code>netstat -an</code> (Linux : <code>ss -tunap</code>)</p></td><td><p>Les connexions ouvertes et les ports en écoute (chapitre 4.1).</p></td></tr>
+<tr><td><p><code>Test-NetConnection serveur -Port 443</code> (PowerShell)</p></td><td><p>Teste si un port TCP précis répond : la poignée de main passe-t-elle ? (chapitre 4.2)</p></td></tr>
+<tr><td><p><code>route print</code> (Linux : <code>ip route</code>)</p></td><td><p>La table de routage du PC (chapitre 3.6).</p></td></tr>
+<tr><td><p><code>hostname</code></p></td><td><p>Le nom du PC.</p></td></tr>
+</table></div>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> ces commandes regardent le PC. Mais comment entrer dans un switch ou un routeur, qui n'a ni écran ni clavier ?</p></aside>
+
+<h2><span class="sp">8.3</span>Se connecter à un switch ou à un routeur</h2>
+<p>Deux façons :</p>
+<ul>
+<li><strong>À distance, par SSH</strong> (port 22, chapitre 4) : depuis ton PC, avec le logiciel <strong>PuTTY</strong> ou simplement la commande <code>ssh admin@10.0.99.11</code>. Il faut que l'équipement ait déjà une adresse IP. C'est la méthode de tous les jours.</li>
+<li><strong>Sur place, par le port console</strong> : un câble spécial (souvent USB d'un côté) branché sur le port « Console » de l'équipement. Ça marche même si l'équipement n'a pas d'adresse ou si le réseau est en panne. C'est la méthode pour un équipement neuf ou perdu.</li>
+</ul>
+<p>Beaucoup d'entreprises utilisent des switchs <strong>Cisco</strong>, dont le système s'appelle <strong>IOS</strong>. Les autres marques (HPE Aruba, Juniper, Huawei…) ont des commandes très proches. L'invite te dit où tu es :</p>
+<div class="table-wrap"><table>
+<tr><th><p>Invite</p></th><th><p>Où tu es</p></th><th><p>Comment y aller</p></th></tr>
+<tr><td><p><code>SW1&gt;</code></p></td><td><p>Mode utilisateur : regarder un peu</p></td><td><p>À la connexion</p></td></tr>
+<tr><td><p><code>SW1#</code></p></td><td><p>Mode privilégié : tout voir, sauvegarder</p></td><td><p><code>enable</code></p></td></tr>
+<tr><td><p><code>SW1(config)#</code></p></td><td><p>Configuration générale</p></td><td><p><code>configure terminal</code></p></td></tr>
+<tr><td><p><code>SW1(config-if)#</code></p></td><td><p>Configuration d'un port</p></td><td><p><code>interface gi1/0/14</code></p></td></tr>
+</table></div>
+<p>Les commandes pour regarder (en mode <code>#</code>) :</p>
+<pre class="cli"><code>show interfaces status          ! état de chaque port : connecté ou non, VLAN, vitesse
+show vlan brief                 ! les VLAN et leurs ports
+show mac address-table          ! la table MAC du switch (chapitre 2.5)
+show ip interface brief         ! les adresses IP de l'équipement
+show running-config             ! toute la configuration en cours
+show logging                    ! le journal des événements</code></pre>
+<aside class="encadre repere"><p><strong>Règle d'or :</strong> la configuration que tu modifies est en mémoire vive. Si l'équipement redémarre, tes changements sont perdus. Après chaque modification validée, sauvegarde : <code>copy running-config startup-config</code> (ou <code>write memory</code>). Et avant toute modification, garde une copie de la configuration actuelle.</p></aside>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> les commandes donnent des résumés. Mais parfois il faut voir les messages eux-mêmes, un par un, pour comprendre ce qui coince. Comment ?</p></aside>
+
+<h2><span class="sp">8.4</span>Regarder passer les messages : Wireshark</h2>
+<p><strong>Wireshark</strong> est un logiciel gratuit qui enregistre toutes les trames qui passent par la carte réseau de ton PC et les affiche, ouvertes couche par couche. C'est le microscope du technicien réseau. Tu vois de tes yeux tout ce que ce cours décrit : la trame Ethernet avec ses MAC, le paquet IP, le segment TCP avec ses SYN et ACK, la requête DNS.</p>
+<p>Comment l'utiliser :</p>
+<ol>
+<li>Lance Wireshark et choisis ta carte réseau (Ethernet ou Wi-Fi). La capture commence.</li>
+<li>Fais l'action qui t'intéresse (ouvrir un site, par exemple), puis arrête la capture (carré rouge).</li>
+<li>Tape un <strong>filtre</strong> en haut pour ne garder que ce qui t'intéresse : <code>dns</code>, <code>arp</code>, <code>dhcp</code>, <code>tcp.port == 443</code>, <code>ip.addr == 10.0.10.57</code>.</li>
+<li>Clique sur une ligne : le bas de l'écran montre les couches, une par une.</li>
+</ol>
+<p><strong>Attention :</strong> en entreprise, on ne capture le trafic que si on en a le droit (c'est ton travail, et ton responsable est d'accord). Capturer le trafic des autres sans autorisation est interdit.</p>
+<aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> tout ça s'apprend en le faisant. Mais tu n'as ni switch Cisco ni routeur chez toi. Comment t'entraîner ?</p></aside>
+
+<h2><span class="sp">8.5</span>Ton labo d'entraînement</h2>
+<p>Tu peux tout pratiquer gratuitement sur ton PC :</p>
+<ul>
+<li><strong>Cisco Packet Tracer</strong> : un simulateur gratuit (il faut créer un compte gratuit sur le site Cisco Networking Academy). Tu poses des PC, des switchs et des routeurs, tu les relies, tu tapes les vraies commandes IOS, et tu peux même voir les paquets voyager au ralenti. C'est l'outil idéal pour les chapitres 2, 3, 7 et 9.</li>
+<li><strong>Ta maison</strong> : ta box est un routeur, un serveur DHCP et un point d'accès Wi-Fi. Ouvre son interface (souvent <code>http://192.168.1.1</code>) et retrouve chaque notion : plage DHCP, baux, appareils connectés, redirections de ports (NAT), Wi-Fi.</li>
+<li><strong>Wireshark</strong> sur ton propre PC, sur ton propre trafic.</li>
+</ul>
+<p>Exercices à faire dans Packet Tracer, dans l'ordre :</p>
+<ol>
+<li>Deux PC et un switch : donne-leur des adresses dans le même réseau et fais un ping.</li>
+<li>Ajoute un routeur et un deuxième réseau ; configure les passerelles ; ping d'un réseau à l'autre.</li>
+<li>Remplace les adresses fixes par un serveur DHCP.</li>
+<li>Crée deux VLAN sur le switch et vérifie qu'ils ne se parlent pas.</li>
+<li>Réalise les procédures du chapitre 9.</li>
+</ol>
+
+<h2>Ce qu'il faut retenir du chapitre 8</h2>
+<div class="table-wrap"><table>
+<tr><th><p>Outil</p></th><th><p>Question à laquelle il répond</p></th></tr>
+<tr><td><p><code>ipconfig /all</code></p></td><td><p>Quelle est ma configuration ? (IP, masque, passerelle, DNS, MAC)</p></td></tr>
+<tr><td><p><code>ping</code></p></td><td><p>Cette machine répond-elle ? En combien de temps ?</p></td></tr>
+<tr><td><p><code>tracert</code></p></td><td><p>Par où passe-t-on, et où ça coupe ?</p></td></tr>
+<tr><td><p><code>nslookup</code></p></td><td><p>Le DNS traduit-il bien ce nom ?</p></td></tr>
+<tr><td><p><code>Test-NetConnection -Port</code></p></td><td><p>Ce service (port) répond-il ?</p></td></tr>
+<tr><td><p>SSH, console, <code>show …</code></p></td><td><p>Comment entrer dans un équipement et le regarder ?</p></td></tr>
+<tr><td><p>Wireshark</p></td><td><p>Que contiennent vraiment les messages ?</p></td></tr>
+</table></div>
+
+<h2>À toi</h2>
+<ol>
+<li><p>Quelle commande pour savoir quelle passerelle utilise ton PC ?</p></li>
+<li><p><code>ping 8.8.8.8</code> répond, mais <code>ping google.fr</code> dit « hôte introuvable ». Quelle couche ou quel service est en cause ?</p></li>
+<li><p>Tu as configuré un VLAN sur un switch, et le lendemain matin, après une coupure de courant, il a disparu. Qu'as-tu oublié ?</p></li>
+<li><p>Quel filtre Wireshark pour ne voir que les échanges DHCP ?</p></li>
+</ol>
+<p><em>Réponses : 1. <code>ipconfig</code> (ligne « Passerelle par défaut »). 2. Le DNS : Internet est joignable par adresse, mais la traduction du nom échoue. 3. De sauvegarder : <code>copy running-config startup-config</code>. 4. <code>dhcp</code>.</em></p>
+<aside class="encadre probleme"><p><strong>La question qui ouvre le chapitre 9 :</strong> tu as les bases et les outils. Le premier jour en entreprise, ton responsable te dit : « Il y a une nouvelle arrivée demain, prépare son poste et branche-la. » Comment procède-t-on, concrètement, étape par étape ?</p></aside>

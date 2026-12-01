@@ -1,901 +1,919 @@
-/* Formation Réseaux — animations interactives.
-   Chacune illustre un passage précis du cours ; le nom sert dans <figure class="anim" data-anim="…">. */
+/* Formation Réseaux pour débutant — animations et vidéos commentées.
+   Chaque élément illustre un passage précis du cours : <figure class="anim" data-anim="nom">.
+   Les vidéos commentées (tag « Vidéo commentée ») utilisent Kit.film : scènes dessinées + voix off du navigateur. */
 (function () {
-  const { define, el, svg, stage, seg, sequence, ip } = window.Kit;
+  const { define, el, svg, stage, seg, sequence, film, ip } = window.Kit;
+  const PAS = 'Animation pas à pas';
 
-  /* ===== Module 1 : ficelles — maillage complet ou boîte au centre ===== */
-  define('ficelles', {
-    titre: 'Combien de ficelles pour relier tout le monde ?',
+  /* ---------- petits outils de dessin ---------- */
+  function box(s, x, y, w, h, label, o) {
+    o = o || {};
+    const g = svg(s, 'g', { class: o.cls || '' });
+    svg(g, 'rect', { x, y, width: w, height: h, rx: o.rx == null ? 7 : o.rx, class: o.acc ? 's-node-acc' : 's-node' });
+    if (label) String(label).split('\n').forEach((l, i, a) =>
+      svg(g, 'text', { x: x + w / 2, y: y + h / 2 + 4 + (i - (a.length - 1) / 2) * 14, 'text-anchor': 'middle', class: o.mono ? 's-mono' : 's-txt', 'font-weight': o.bold === false ? null : 600 }, l));
+    return g;
+  }
+  function line(s, x1, y1, x2, y2, cls, w) { return svg(s, 'line', { x1, y1, x2, y2, class: cls || 's-wire', 'stroke-width': w || 2 }); }
+  function txt(s, x, y, t, o) {
+    o = o || {};
+    return svg(s, 'text', { x, y, 'text-anchor': o.anchor || 'middle', class: o.cls || 's-txt', 'font-weight': o.bold ? 600 : null, 'font-size': o.size || null, opacity: o.opacity == null ? null : o.opacity }, t);
+  }
+  // un petit paquet (étiquette) qui se déplace
+  function token(s, label, o) {
+    o = o || {};
+    const g = svg(s, 'g', {});
+    const w = o.w || Math.max(30, String(label).length * 7.2 + 14);
+    svg(g, 'rect', { x: -w / 2, y: -11, width: w, height: 22, rx: 5, class: o.bad ? 's-bad' : 's-sig' });
+    svg(g, 'text', { x: 0, y: 4, 'text-anchor': 'middle', class: 's-mono', 'font-size': 11, style: 'fill:#1b1405;font-weight:600' }, label);
+    g.w = w;
+    return g;
+  }
+  function place(g, x, y) { g.setAttribute('transform', `translate(${x},${y})`); }
+  async function move(c, g, pts, ms) {
+    // pts : liste de points [x,y] ; le paquet parcourt la ligne brisée
+    for (let k = 1; k < pts.length; k++) {
+      const [x1, y1] = pts[k - 1], [x2, y2] = pts[k];
+      await c.tween(ms || 700, t => place(g, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t));
+    }
+  }
+  const fade = (c, e, ms) => { e.setAttribute('opacity', 0); return c.tween(ms || 400, t => e.setAttribute('opacity', t)); };
+  function bubble(s, x, y, t) {
+    const g = svg(s, 'g', {});
+    const w = t.length * 8 + 22;
+    svg(g, 'rect', { x: x - w / 2, y: y - 16, width: w, height: 26, rx: 13, class: 's-node-acc' });
+    svg(g, 'text', { x, y: y + 2, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, t);
+    return g;
+  }
+  function cloud(s, cx, cy, label) {
+    const g = svg(s, 'g', {});
+    [[-40, 6, 30], [-12, -10, 34], [22, -4, 32], [44, 10, 24], [0, 16, 34]].forEach(([dx, dy, r]) =>
+      svg(g, 'circle', { cx: cx + dx, cy: cy + dy, r, class: 's-node', style: 'stroke-width:1.2' }));
+    svg(g, 'ellipse', { cx, cy: cy + 4, rx: 70, ry: 30, style: 'fill:var(--surface);stroke:none' });
+    txt(g, cx, cy + 9, label, { bold: true });
+    return g;
+  }
+  const bin8 = n => n.toString(2).padStart(8, '0');
+
+  /* ======================= Chapitre 0 ======================= */
+  define('film-voyage', {
+    titre: 'Le voyage de « Salut », d\'Abidjan à Paris', tag: PAS,
+    init(body, ctx) {
+      const Y = 160;
+      const P = { pc: 50, sw: 150, box: 245, cl: 360, box2: 480, tel: 590 };
+      film(body, ctx, { voix: false,
+        w: 640, h: 290,
+        base(s) {
+          txt(s, 120, 30, 'Chez Awa (Abidjan)', { cls: 's-txt-m' });
+          txt(s, 540, 30, 'Chez Moussa (Paris)', { cls: 's-txt-m' });
+          line(s, P.pc + 30, Y, P.sw - 28, Y); line(s, P.sw + 28, Y, P.box - 30, Y);
+          line(s, P.box + 30, Y, P.cl - 70, Y); line(s, P.cl + 70, Y, P.box2 - 30, Y); line(s, P.box2 + 30, Y, P.tel - 20, Y);
+          box(s, P.pc - 30, Y - 22, 60, 44, 'PC');
+          box(s, P.sw - 28, Y - 15, 56, 30, 'switch', { acc: true });
+          box(s, P.box - 30, Y - 18, 60, 36, 'box', { acc: true });
+          cloud(s, P.cl, Y - 6, 'Internet');
+          box(s, P.box2 - 30, Y - 18, 60, 36, 'box', { acc: true });
+          box(s, P.tel - 18, Y - 30, 36, 60, 'tél.');
+          txt(s, P.sw, Y + 36, 'chap. 2', { cls: 's-txt-m' }); txt(s, P.box, Y + 36, 'routeur, chap. 3', { cls: 's-txt-m' });
+          txt(s, P.cl, Y + 56, 'des dizaines de routeurs', { cls: 's-txt-m' });
+        },
+        scenes: [
+          { dit: 'Awa tape « Salut » sur son ordinateur, à Abidjan. Elle veut l\'envoyer à Moussa, à Paris.',
+            draw: async (s, c) => { const b = bubble(s, P.pc + 10, Y - 50, 'Salut'); await fade(c, b); } },
+          { dit: 'Son ordinateur transforme le texte en une suite de zéros et de uns : des bits.',
+            draw: async (s, c) => { const t = txt(s, P.pc + 40, Y + 62, '01010011 01100001 01101100…', { cls: 's-mono' }); await fade(c, t, 700); } },
+          { dit: 'La carte réseau transforme ces bits en signal électrique, qui part dans le câble.',
+            draw: async (s, c) => { const p = svg(s, 'path', { class: 's-sig-stroke', 'stroke-width': 2.5 });
+              await c.tween(1400, t => { let d = `M${P.pc + 30},${Y}`; const end = P.pc + 30 + (P.sw - 58 - P.pc) * t;
+                for (let x = P.pc + 30; x < end; x += 6) d += ` L${x},${Y + ((Math.floor(x / 6) % 2) ? -8 : 0)}`; p.setAttribute('d', d); });
+              await c.wait(300); p.remove(); } },
+          { dit: 'Le switch de la maison lit l\'adresse inscrite sur le message, et l\'envoie vers la box.',
+            draw: async (s, c) => { const g = token(s, 'Salut'); await move(c, g, [[P.pc + 30, Y - 26], [P.sw, Y - 26], [P.box, Y - 30]], 650); g.remove(); } },
+          { dit: 'La box est un routeur. Elle fait sortir le message de la maison, vers Internet.',
+            draw: async (s, c) => { const g = token(s, 'Salut'); await move(c, g, [[P.box, Y - 30], [P.cl - 60, Y - 30]], 800); g.remove(); } },
+          { dit: 'De routeur en routeur, le message traverse Internet, jusqu\'à la box de Moussa.',
+            draw: async (s, c) => { const g = token(s, 'Salut');
+              await move(c, g, [[P.cl - 60, Y - 30], [P.cl - 25, Y - 45], [P.cl + 15, Y - 20], [P.cl + 60, Y - 34], [P.box2, Y - 30]], 450); g.remove(); } },
+          { dit: 'Sur le téléphone de Moussa, le message est remis à la bonne application, et redevient « Salut ».',
+            draw: async (s, c) => { const g = token(s, 'Salut'); await move(c, g, [[P.box2, Y - 30], [P.tel, Y - 44]], 700); g.remove();
+              const b = bubble(s, P.tel - 10, Y - 62, 'Salut'); await fade(c, b); } },
+          { dit: 'Chaque étape de ce voyage a son chapitre. On commence par la première : transformer l\'information en bits.' }
+        ]
+      });
+    }
+  });
+
+  /* ======================= Chapitre 1 ======================= */
+  define('texte-bits', {
+    titre: 'Ce que ton ordinateur voit quand tu écris',
     init(body) {
       const row = el('div', { class: 'a-row' });
-      const range = el('input', { type: 'range', min: 2, max: 14, value: 5, id: 'fic-n', 'aria-label': "Nombre d'amis" });
-      const lab = el('label', { for: 'fic-n' }, 'Amis : <b>5</b>');
-      row.append(lab, range);
+      const lab = el('label', { for: 'tb-in' }, 'Tape un mot :');
+      const inp = el('input', { class: 'a-input', id: 'tb-in', value: 'Salut', maxlength: 12, autocomplete: 'off' });
+      row.append(lab, inp); body.appendChild(row);
+      const wrap = el('div', { class: 'table-wrap' }); body.appendChild(wrap);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      function draw() {
+        const chars = Array.from(inp.value);
+        const rows = chars.map(ch => {
+          const code = ch.codePointAt(0);
+          const simple = code < 128;
+          const bits = simple ? bin8(code) : Array.from(new TextEncoder().encode(ch)).map(bin8).join(' ');
+          return `<tr><td><b>${ch === ' ' ? '(espace)' : ch.replace(/[<&>]/g, '')}</b></td><td>${code}</td><td><code>${bits}</code></td><td>${simple ? 1 : new TextEncoder().encode(ch).length}</td></tr>`;
+        }).join('');
+        wrap.innerHTML = `<table class="a-table"><tr><th>Caractère</th><th>Numéro</th><th>Bits</th><th>Octets</th></tr>${rows}</table>`;
+        const n = new TextEncoder().encode(inp.value).length;
+        out.innerHTML = `« ${inp.value.replace(/[<&>]/g, '')} » = <b>${n} octet${n > 1 ? 's' : ''}</b> = <b>${n * 8} bits</b> à envoyer. Les lettres accentuées (é, à…) prennent 2 octets : le tableau ASCII d'origine ne les avait pas, on utilise sa version étendue, l'UTF-8.`;
+      }
+      inp.addEventListener('input', draw); draw();
+    }
+  });
+
+  define('film-bits', {
+    titre: 'Dans ton PC : de la touche A aux bits', tag: PAS,
+    init(body, ctx) {
+      const K = [20, 190], CPU = [235, 85], RAM = [425, 85], NIC = [540, 200];
+      film(body, ctx, { voix: false,
+        w: 640, h: 290,
+        base(s) {
+          svg(s, 'rect', { x: 130, y: 20, width: 470, height: 255, rx: 12, class: 's-line', 'stroke-width': 2, 'stroke-dasharray': '6 5', fill: 'none' });
+          txt(s, 365, 40, 'Ton ordinateur', { cls: 's-txt-m' });
+          box(s, K[0], K[1], 90, 40, 'Clavier');
+          box(s, CPU[0] - 55, CPU[1] - 25, 110, 50, 'Processeur\n(CPU)', { acc: true });
+          box(s, RAM[0] - 55, RAM[1] - 25, 110, 50, 'Mémoire vive\n(RAM)', { acc: true });
+          box(s, NIC[0] - 50, NIC[1] - 25, 100, 50, 'Carte\nréseau', { acc: true });
+          line(s, K[0] + 90, K[1] + 20, CPU[0], K[1] + 20); line(s, CPU[0], K[1] + 20, CPU[0], CPU[1] + 25);
+          line(s, CPU[0] + 55, CPU[1], RAM[0] - 55, RAM[1]);
+          line(s, RAM[0], RAM[1] + 25, RAM[0], NIC[1]); line(s, RAM[0], NIC[1], NIC[0] - 50, NIC[1]);
+          line(s, NIC[0] + 50, NIC[1], 640, NIC[1], 's-wire', 4); txt(s, 612, NIC[1] + 22, 'câble', { cls: 's-txt-m' });
+        },
+        scenes: [
+          { dit: 'Tu appuies sur la touche A du clavier.',
+            draw: async (s, c) => { const k = box(s, K[0] + 30, K[1] - 40, 30, 30, 'A', { acc: true }); await fade(c, k); } },
+          { dit: 'Le clavier envoie le code de la touche à l\'ordinateur. Le processeur, le cerveau de la machine, le reçoit.',
+            draw: async (s, c) => { const g = token(s, 'A'); await move(c, g, [[K[0] + 90, K[1] + 20], [CPU[0], K[1] + 20], [CPU[0], CPU[1] + 38]], 700); g.remove();
+              const t = txt(s, CPU[0], CPU[1] - 34, 'A', { bold: true }); await fade(c, t); } },
+          { dit: 'Le processeur utilise le tableau ASCII : la lettre A porte le numéro soixante-cinq.',
+            draw: async (s, c) => { const t = txt(s, CPU[0] + 30, CPU[1] - 34, '→ 65', { bold: true }); await fade(c, t, 600); } },
+          { dit: 'Mais à l\'intérieur, il n\'y a que des interrupteurs, allumés ou éteints. Soixante-cinq s\'écrit donc en binaire : zéro, un, zéro, zéro, zéro, zéro, zéro, un.',
+            draw: async (s, c) => {
+              const bits = bin8(65);
+              for (let i = 0; i < 8; i++) {
+                const x = 262 + i * 26, y = 218;
+                svg(s, 'rect', { x, y, width: 22, height: 22, rx: 4, class: bits[i] === '1' ? 's-sig' : 's-node' });
+                txt(s, x + 11, y + 16, bits[i], { cls: 's-mono' });
+                txt(s, x + 11, y + 36, String(128 >> i), { cls: 's-txt-m', size: 9 });
+                await c.wait(220);
+              }
+              txt(s, 366, 210, 'case 64 + case 1 = 65 : un octet', { cls: 's-txt-m' });
+            } },
+          { dit: 'Ces huit bits, un octet, sont rangés dans la mémoire vive, le plan de travail de l\'ordinateur, pendant que ta messagerie prépare le message.',
+            draw: async (s, c) => { const g = token(s, '01000001'); await move(c, g, [[CPU[0] + 55, CPU[1] - 40], [RAM[0], RAM[1] - 40]], 900); g.remove();
+              const t = txt(s, RAM[0], RAM[1] - 34, '01000001', { cls: 's-mono' }); await fade(c, t); } },
+          { dit: 'Quand tu cliques sur Envoyer, les bits sont confiés à la carte réseau : la porte de sortie de l\'ordinateur.',
+            draw: async (s, c) => { const g = token(s, '01000001'); await move(c, g, [[RAM[0], RAM[1] + 40], [RAM[0], NIC[1] - 40], [NIC[0], NIC[1] - 40]], 650); g.remove(); } },
+          { dit: 'La carte réseau envoie les bits un par un, à la file, sur le câble. Mais comment un zéro ou un un peut-il voyager dans un fil ? C\'est la question de la partie suivante.',
+            draw: async (s, c) => {
+              const bits = bin8(65).split('');
+              await Promise.all(bits.map(async (b, i) => {
+                await c.wait(i * 260);
+                const g = token(s, b, { w: 18 }); await move(c, g, [[NIC[0] + 52, NIC[1] - 18], [652, NIC[1] - 18]], 900); g.remove();
+              }));
+            } }
+        ]
+      });
+    }
+  });
+
+  define('bits-signal', {
+    titre: 'Des bits au signal, selon le support',
+    init(body) {
+      let sup = 'cuivre', bitsStr = '10110010';
+      const row = el('div', { class: 'a-row' });
+      const inp = el('input', { class: 'a-input', value: bitsStr, maxlength: 16, 'aria-label': 'Bits à envoyer', style: 'font-family:var(--font-mono);width:12em' });
+      row.append(el('label', {}, 'Bits :'), inp, seg([{ v: 'cuivre', l: 'Cuivre' }, { v: 'fibre', l: 'Fibre' }, { v: 'wifi', l: 'Wi-Fi' }], sup, v => { sup = v; draw(); }));
       body.appendChild(row);
+      const W = 640, H = 170; const s = stage(body, W, H);
+      const note = el('p', { class: 'a-note' }); body.appendChild(note);
+      function draw() {
+        const bits = (inp.value.replace(/[^01]/g, '') || '0').slice(0, 16).split('');
+        s.innerHTML = '';
+        const x0 = 40, w = (W - 80) / bits.length, hi = 50, lo = 120;
+        bits.forEach((b, i) => {
+          txt(s, x0 + w * i + w / 2, 28, b, { cls: 's-mono', bold: true });
+          line(s, x0 + w * i, 38, x0 + w * i, 150, 's-line', 1);
+        });
+        line(s, x0 + w * bits.length, 38, x0 + w * bits.length, 150, 's-line', 1);
+        if (sup === 'cuivre') {
+          let d = '';
+          bits.forEach((b, i) => { const y = b === '1' ? hi : lo; d += `${i ? 'L' : 'M'}${x0 + w * i},${y} L${x0 + w * (i + 1)},${y} `; });
+          svg(s, 'path', { d, class: 's-sig-stroke', 'stroke-width': 3 });
+          txt(s, 20, hi + 4, '+5V', { cls: 's-txt-m', anchor: 'middle', size: 9 }); txt(s, 20, lo + 4, '0V', { cls: 's-txt-m', size: 9 });
+          note.textContent = 'Cuivre : une tension pour 1, pas de tension pour 0. (Les vraies cartes Ethernet utilisent des codages plus malins, mais l\'idée est celle-ci.)';
+        } else if (sup === 'fibre') {
+          bits.forEach((b, i) => {
+            const cx = x0 + w * i + w / 2;
+            svg(s, 'circle', { cx, cy: 90, r: Math.min(w / 2 - 3, 18), class: b === '1' ? 's-sig' : 's-node', opacity: b === '1' ? 1 : 0.5 });
+          });
+          note.textContent = 'Fibre : un petit laser s\'allume pour 1 et s\'éteint pour 0, des milliards de fois par seconde.';
+        } else {
+          let d = '';
+          const steps = 200, tot = W - 80;
+          for (let k = 0; k <= steps; k++) {
+            const x = x0 + tot * k / steps; const i = Math.min(bits.length - 1, Math.floor(k / steps * bits.length));
+            const A = bits[i] === '1' ? 36 : 12;
+            d += `${k ? 'L' : 'M'}${x.toFixed(1)},${(90 - A * Math.sin(k / steps * bits.length * 2 * Math.PI * 2)).toFixed(1)} `;
+          }
+          svg(s, 'path', { d, class: 's-sig-stroke', 'stroke-width': 2.5 });
+          note.textContent = 'Wi-Fi : on change la forme d\'une onde radio (ici sa hauteur : grande pour 1, petite pour 0). Le récepteur mesure ces changements.';
+        }
+      }
+      inp.addEventListener('input', draw); draw();
+    }
+  });
+
+  define('film-signal', {
+    titre: 'Comment les bits voyagent dans le câble', tag: PAS,
+    init(body, ctx) {
+      const bits = '10110010'.split(''), x0 = 120, x1 = 520, w = (x1 - x0) / 8, hi = 95, lo = 135;
+      function wave(s, upto, dx) {
+        let d = '';
+        bits.forEach((b, i) => { if (i >= upto) return; const y = b === '1' ? hi : lo; const a = x0 + w * i + (dx || 0), z = a + w; d += `${i ? 'L' : 'M'}${a},${y} L${z},${y} `; });
+        return d;
+      }
+      film(body, ctx, { voix: false,
+        w: 640, h: 290,
+        base(s) {
+          box(s, 10, 90, 90, 50, 'Carte\nréseau A', { acc: true });
+          box(s, 540, 90, 90, 50, 'Carte\nréseau B', { acc: true });
+          line(s, 100, 115, 540, 115, 's-line', 14);
+        },
+        scenes: [
+          { dit: 'Voici les bits à envoyer : un, zéro, un, un, zéro, zéro, un, zéro.',
+            draw: async (s, c) => { bits.forEach((b, i) => txt(s, x0 + w * i + w / 2, 70, b, { cls: 's-mono', bold: true })); await c.wait(300); } },
+          { dit: 'Sur un câble en cuivre, la carte réseau met une tension pour un 1, et aucune tension pour un 0.',
+            draw: async (s, c) => { const p = svg(s, 'path', { class: 's-sig-stroke', 'stroke-width': 3, 'data-k': 'w' });
+              for (let i = 1; i <= 8; i++) { p.setAttribute('d', wave(s, i)); await c.wait(250); }
+              txt(s, x0 - 4, hi + 4, 'tension', { cls: 's-txt-m', anchor: 'end', size: 9 }); } },
+          { dit: 'De l\'autre côté, la carte réseau B mesure le signal à chaque top de son horloge. Tension : c\'est un 1. Pas de tension : c\'est un 0.',
+            draw: async (s, c) => {
+              for (let i = 0; i < 8; i++) {
+                const x = x0 + w * i + w / 2;
+                svg(s, 'line', { x1: x, y1: 150, x2: x, y2: 165, class: 's-accent', 'stroke-width': 2 });
+                txt(s, x, 182, bits[i], { cls: 's-mono', bold: true });
+                await c.wait(260);
+              }
+              txt(s, 320, 205, 'bits retrouvés par B', { cls: 's-txt-m' });
+            } },
+          { dit: 'Pour ne pas se tromper de rythme, chaque envoi commence par une suite connue, le préambule, qui sert à caler l\'horloge.',
+            draw: async (s, c) => { const t = txt(s, 320, 232, 'préambule 10101010… puis les données', { cls: 's-txt-m' }); await fade(c, t); } },
+          { dit: 'Dans une fibre optique, c\'est la même idée avec de la lumière : allumée pour 1, éteinte pour 0.',
+            draw: async (s, c) => { const g = svg(s, 'g', {});
+              bits.forEach((b, i) => svg(g, 'circle', { cx: x0 + w * i + w / 2, cy: 262, r: 9, class: b === '1' ? 's-sig' : 's-node', opacity: b === '1' ? 1 : 0.5 }));
+              txt(g, 60, 266, 'fibre', { cls: 's-txt-m' }); await fade(c, g, 600); } },
+          { dit: 'Dans tous les cas, l\'idée est la même : transformer les bits en quelque chose de physique, qu\'on peut mesurer de l\'autre côté.' }
+        ]
+      });
+    }
+  });
+
+  define('parite', {
+    titre: 'Le bit de parité attrape une erreur',
+    init(body) {
+      const orig = [0, 1, 0, 0, 0, 0, 0, 1]; // « A »
+      const par = orig.reduce((a, b) => a + b, 0) % 2;
+      let recu = orig.slice(), recuPar = par;
+      const note = el('p', { class: 'a-note' }, 'Clique sur un bit « reçu » pour simuler un parasite qui l\'inverse en route.');
+      body.appendChild(note);
+      const W = 640, H = 150; const s = stage(body, W, H);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      const row = el('div', { class: 'a-row' });
+      const reset = el('button', { class: 'a-btn ghost', type: 'button' }, 'Remettre le message intact');
+      reset.addEventListener('click', () => { recu = orig.slice(); recuPar = par; draw(); });
+      row.appendChild(reset); body.appendChild(row);
+      function cell(x, y, v, cls, onclick) {
+        const g = svg(s, 'g', { style: onclick ? 'cursor:pointer' : null });
+        svg(g, 'rect', { x, y, width: 40, height: 36, rx: 5, class: cls });
+        svg(g, 'text', { x: x + 20, y: y + 23, 'text-anchor': 'middle', class: 's-mono', 'font-size': 15 }, String(v));
+        if (onclick) { g.addEventListener('click', onclick); g.setAttribute('tabindex', 0); g.setAttribute('role', 'button');
+          g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onclick(); } }); }
+      }
+      function draw() {
+        s.innerHTML = '';
+        txt(s, 70, 38, 'Envoyé', { bold: true }); txt(s, 70, 108, 'Reçu', { bold: true });
+        orig.forEach((b, i) => cell(130 + i * 46, 14, b, 's-node'));
+        cell(130 + 8 * 46 + 14, 14, par, 's-node-acc');
+        recu.forEach((b, i) => cell(130 + i * 46, 84, b, b !== orig[i] ? 's-bad' : 's-node', () => { recu[i] ^= 1; draw(); }));
+        cell(130 + 8 * 46 + 14, 84, recuPar, recuPar !== par ? 's-bad' : 's-node-acc', () => { recuPar ^= 1; draw(); });
+        txt(s, 130 + 8 * 46 + 34, 140, 'parité', { cls: 's-txt-m' });
+        const n = recu.reduce((a, b) => a + b, 0) + recuPar;
+        const err = recu.reduce((a, b, i) => a + (b !== orig[i] ? 1 : 0), 0) + (recuPar !== par ? 1 : 0);
+        out.innerHTML = `Le récepteur compte les 1 (avec la parité) : <b>${n}</b> → ${n % 2 === 0
+          ? (err ? `<span class="a-bad">pair, il croit que tout va bien… alors que ${err} bits ont changé !</span> C'est la limite de la parité : deux erreurs s'annulent.` : '<span class="a-ok">pair, message accepté.</span>')
+          : '<span class="a-bad">impair : un bit a changé en route, le message est rejeté.</span>'}`;
+      }
+      draw();
+    }
+  });
+
+  define('debit', {
+    titre: 'Combien de temps pour envoyer un fichier ?',
+    init(body) {
+      const sizes = [['Une photo (4 Mo)', 4], ['Une chanson (8 Mo)', 8], ['Un dossier PDF (50 Mo)', 50], ['Un film (2 Go)', 2000], ['Un jeu vidéo (60 Go)', 60000]];
+      const rates = [['ADSL (8 Mbit/s)', 8], ['4G (40 Mbit/s)', 40], ['Fibre maison (500 Mbit/s)', 500], ['Ethernet bureau (1 Gbit/s)', 1000]];
+      const row = el('div', { class: 'a-row' });
+      const s1 = el('select', { class: 'a-input', 'aria-label': 'Fichier' }); sizes.forEach((x, i) => s1.appendChild(el('option', { value: i }, x[0])));
+      const s2 = el('select', { class: 'a-input', 'aria-label': 'Connexion' }); rates.forEach((x, i) => s2.appendChild(el('option', { value: i }, x[0])));
+      s1.value = 2; s2.value = 1;
+      row.append(s1, el('span', {}, 'avec'), s2); body.appendChild(row);
+      const out = el('div', { class: 'a-out' }); body.appendChild(out);
+      const fmt = sec => sec < 1 ? `${Math.round(sec * 1000)} millisecondes` : sec < 120 ? `${sec.toFixed(sec < 10 ? 1 : 0)} secondes` : sec < 7200 ? `${(sec / 60).toFixed(0)} minutes` : `${(sec / 3600).toFixed(1)} heures`;
+      function draw() {
+        const mo = sizes[s1.value][1], r = rates[s2.value][1];
+        const mbit = mo * 8, sec = mbit / r;
+        out.innerHTML = `<p>${mo.toLocaleString('fr-FR')} Mo × 8 = <b>${mbit.toLocaleString('fr-FR')} Mbit</b> ; ${mbit.toLocaleString('fr-FR')} ÷ ${r} = <b class="a-big" style="display:inline">${fmt(sec)}</b></p><p class="a-note">En vrai, compte un peu plus : les enveloppes (en-têtes) et les accusés de réception prennent aussi de la place.</p>`;
+      }
+      s1.addEventListener('change', draw); s2.addEventListener('change', draw); draw();
+    }
+  });
+
+  /* ======================= Chapitre 2 ======================= */
+  define('maillage', {
+    titre: 'Chacun relié à chacun, ou une boîte au centre ?',
+    init(body) {
+      const row = el('div', { class: 'a-row' });
+      const range = el('input', { type: 'range', min: 2, max: 16, value: 6, id: 'mail-n', 'aria-label': 'Nombre de machines' });
+      const lab = el('label', { for: 'mail-n' });
+      row.append(lab, range); body.appendChild(row);
       const grid = el('div', { class: 'a-grid2' });
-      const p1 = el('div', { class: 'a-panel' }, '<h4>Chacun relié à chacun</h4>');
-      const p2 = el('div', { class: 'a-panel' }, '<h4>Une boîte au centre (le switch)</h4>');
+      const p1 = el('div', { class: 'a-panel' }, '<h4>Maillage complet</h4>');
+      const p2 = el('div', { class: 'a-panel' }, '<h4>En étoile, avec un switch</h4>');
       grid.append(p1, p2); body.appendChild(grid);
       const s1 = stage(p1, 260, 230), s2 = stage(p2, 260, 230);
       const c1 = el('div', { class: 'a-big' }), c2 = el('div', { class: 'a-big' });
       p1.appendChild(c1); p2.appendChild(c2);
-      const note = el('p', { class: 'a-note' }); body.appendChild(note);
       function draw() {
-        const n = +range.value;
-        lab.innerHTML = `Amis : <b>${n}</b>`;
-        const pts = Array.from({ length: n }, (_, i) => {
-          const a = -Math.PI / 2 + i * 2 * Math.PI / n;
-          return [130 + 92 * Math.cos(a), 115 + 92 * Math.sin(a)];
-        });
+        const n = +range.value; lab.innerHTML = `Machines : <b>${n}</b>`;
+        const pts = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [130 + 92 * Math.cos(a), 115 + 92 * Math.sin(a)]; });
         s1.innerHTML = ''; s2.innerHTML = '';
-        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++)
-          svg(s1, 'line', { x1: pts[i][0], y1: pts[i][1], x2: pts[j][0], y2: pts[j][1], class: 's-sig-stroke', 'stroke-width': 1, opacity: 0.7 });
-        pts.forEach(p => svg(s2, 'line', { x1: 130, y1: 115, x2: p[0], y2: p[1], class: 's-accent', 'stroke-width': 1.6 }));
-        svg(s2, 'rect', { x: 112, y: 101, width: 36, height: 28, rx: 5, class: 's-node-acc' });
-        svg(s2, 'text', { x: 130, y: 119, 'text-anchor': 'middle', class: 's-mono', 'font-size': 9 }, 'SW');
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) line(s1, pts[i][0], pts[i][1], pts[j][0], pts[j][1], 's-sig-stroke', 1);
+        pts.forEach(p => line(s2, 130, 115, p[0], p[1], 's-accent', 1.6));
+        box(s2, 108, 101, 44, 28, 'SW', { acc: true, mono: true });
         [s1, s2].forEach(s => pts.forEach(p => svg(s, 'circle', { cx: p[0], cy: p[1], r: 9, class: 's-node' })));
-        const mesh = n * (n - 1) / 2;
-        c1.innerHTML = `${mesh} <span class="a-note">ficelles = ${n} × ${n - 1} ÷ 2</span>`;
-        c2.innerHTML = `${n} <span class="a-note">ficelles, une par ami</span>`;
-        note.textContent = `Pousse le curseur : les ficelles du maillage grandissent comme n², celles du switch comme n. Avec 100 amis : 4 950 contre 100.`;
+        c1.innerHTML = `${n * (n - 1) / 2} <span class="a-note">câbles = ${n} × ${n - 1} ÷ 2, et ${n - 1} cartes réseau par machine</span>`;
+        c2.innerHTML = `${n} <span class="a-note">câbles, une carte réseau par machine</span>`;
       }
       range.addEventListener('input', draw); draw();
     }
   });
 
-  /* ===== Module 1 : paquets numérotés, TCP ou UDP ===== */
-  define('paquets', {
-    titre: 'Le message découpé en paquets',
+  define('collision', {
+    titre: 'Hub ou switch : quand deux machines parlent en même temps',
     init(body, ctx) {
-      const msg = 'BONJOUR AWA!';
-      const chunks = msg.match(/.{1,2}/g); // 6 paquets de 2 lettres
-      let mode = 'TCP', lose = true;
+      let mode = 'hub';
       const row = el('div', { class: 'a-row' });
-      const play = el('button', { class: 'a-btn', type: 'button' }, 'Envoyer');
-      const lossBox = el('label', {}, '<input type="checkbox" id="paq-perte" checked> Perdre le paquet 3');
-      row.append(seg(['TCP', 'UDP'], mode, v => { mode = v; reset(); }), lossBox, play);
+      const go = el('button', { class: 'a-btn', type: 'button' }, 'A et C envoient en même temps');
+      row.append(seg([{ v: 'hub', l: 'Hub' }, { v: 'switch', l: 'Switch' }], mode, v => { mode = v; ctx.reset(); draw(); }), go);
       body.appendChild(row);
-      lossBox.querySelector('input').addEventListener('change', e => { lose = e.target.checked; reset(); });
-      const W = 640, H = 230;
-      const s = stage(body, W, H);
-      const out = el('div', { class: 'a-out' }); body.appendChild(out);
-      const laneY = [70, 115, 160], laneDur = [1500, 2300, 1100];
-      const lanes = [0, 1, 2, 0, 1, 2];
-      let slots = [];
-      function base() {
-        s.innerHTML = '';
-        svg(s, 'text', { x: 40, y: 28, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, 'Toi');
-        svg(s, 'text', { x: 600, y: 28, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, 'Awa');
-        svg(s, 'rect', { x: 18, y: 40, width: 44, height: 150, rx: 8, class: 's-node' });
-        svg(s, 'rect', { x: 578, y: 40, width: 44, height: 150, rx: 8, class: 's-node' });
-        laneY.forEach((y, i) => {
-          svg(s, 'path', { d: `M62 115 C 140 115, 150 ${y}, 220 ${y} L 420 ${y} C 490 ${y}, 500 115, 578 115`, class: 's-line', 'stroke-width': 2 });
-          svg(s, 'text', { x: 320, y: y - 8, 'text-anchor': 'middle', class: 's-txt-m' }, ['route A', 'route B (lente)', 'route C (rapide)'][i]);
-        });
-        slots = chunks.map((c, i) => {
-          const x = 140 + i * 62;
-          svg(s, 'rect', { x, y: 200, width: 54, height: 24, rx: 4, class: 's-line', 'stroke-width': 1.5 });
-          return svg(s, 'text', { x: x + 27, y: 216, 'text-anchor': 'middle', class: 's-mono' }, '·');
-        });
-        svg(s, 'text', { x: 132, y: 216, 'text-anchor': 'end', class: 's-txt-m' }, 'remis dans l\'ordre :');
-      }
-      function point(lane, t, back) {
-        // position le long de la route (approximation en 3 segments)
-        const y = laneY[lane];
-        let x, yy;
-        if (t < 0.2) { const u = t / 0.2; x = 62 + u * 158; yy = 115 + (y - 115) * u; }
-        else if (t < 0.8) { const u = (t - 0.2) / 0.6; x = 220 + u * 200; yy = y; }
-        else { const u = (t - 0.8) / 0.2; x = 420 + u * 158; yy = y + (115 - y) * u; }
-        if (back) x = 640 - x;
-        return [x, yy];
-      }
-      function packet(label, cls) {
-        const g = svg(s, 'g');
-        svg(g, 'rect', { x: -15, y: -11, width: 30, height: 22, rx: 4, class: cls || 's-sig' });
-        svg(g, 'text', { x: 0, y: 4, 'text-anchor': 'middle', class: 's-mono', 'font-weight': 600, style: 'fill:var(--surface)' }, label);
-        return g;
-      }
-      async function fly(i, lane, delay, lost) {
-        await ctx.wait(delay);
-        const g = packet(String(i + 1));
-        const dur = laneDur[lane];
-        await ctx.tween(lost ? dur * 0.5 : dur, t => {
-          const [x, y] = point(lane, lost ? t * 0.5 : t);
-          g.setAttribute('transform', `translate(${x},${y})`);
-        });
-        if (lost) {
-          g.querySelector('rect').setAttribute('class', 's-bad');
-          await ctx.wait(300); g.remove(); return false;
-        }
-        g.remove(); return true;
-      }
-      let order = [];
-      function render(extra) {
-        const got = slots.map(sl => sl.textContent);
-        out.textContent = `Ordre d'arrivée : ${order.map(n => n).join(', ') || '—'}\nMessage reconstitué : ${got.map(c => c === '·' ? '__' : c).join('')}` + (extra ? '\n' + extra : '');
-      }
-      function reset() {
-        ctx.reset(); base(); order = []; play.disabled = false;
-        out.textContent = mode === 'TCP'
-          ? 'TCP : Awa renvoie un accusé pour ce qu\'elle a reçu ; ce qui manque est renvoyé.'
-          : 'UDP : aucun accusé. Ce qui est perdu reste perdu, mais rien n\'attend.';
-      }
-      async function run() {
-        reset(); play.disabled = true;
-        const jobs = chunks.map((c, i) => fly(i, lanes[i], i * 280, lose && i === 2).then(ok => {
-          if (ok) { order.push(i + 1); slots[i].textContent = c; render(); }
-        }));
-        await Promise.all(jobs);
-        if (mode === 'TCP' && lose) {
-          render('Awa : « J\'ai 1, 2, 4, 5, 6. Il me manque le 3. »');
-          const ack = packet('?3', 's-node-acc');
-          ack.querySelector('text').setAttribute('style', 'fill:var(--accent)');
-          await ctx.tween(1100, t => { const [x, y] = point(2, t, true); ack.setAttribute('transform', `translate(${x},${y})`); });
-          ack.remove();
-          await fly(2, 2, 0, false);
-          order.push(3); slots[2].textContent = chunks[2];
-          render('Le 3 a été renvoyé : message complet. C\'est la retransmission de TCP.');
-        } else if (mode === 'UDP' && lose) {
-          render('Le 3 manque et personne ne le redemande. Pour un appel vidéo, c\'est une petite coupure.');
-        } else render('Tout est arrivé. Remarque l\'ordre d\'arrivée : les routes n\'ont pas la même vitesse.');
-        play.disabled = false;
-      }
-      play.addEventListener('click', run);
-      reset();
-    }
-  });
-
-  /* ===== Module 1 : encapsulation ===== */
-  define('encapsulation', {
-    titre: 'Les enveloppes successives (encapsulation)',
-    init(body) {
-      const steps = [
-        { c: 'Application', n: 'Données', h: null, t: 'Le navigateur écrit sa demande : « donne-moi la page d\'accueil ».' },
-        { c: 'Transport', n: 'Segment', h: 'TCP · port 51000 → 443', t: 'TCP ajoute les ports : de quel programme ça vient, à quel service ça va.' },
-        { c: 'Internet', n: 'Paquet', h: 'IP · 192.168.1.25 → 142.250.201.14', t: 'IP ajoute les adresses de départ et d\'arrivée, pour traverser les routeurs.' },
-        { c: 'Accès réseau', n: 'Trame', h: 'Ethernet · MAC du PC → MAC de la passerelle', t: 'Ethernet ajoute les adresses MAC du réseau local, et un code de contrôle (FCS) à la fin.' },
-        { c: 'Physique', n: 'Bits', h: null, t: 'Le tout devient une suite de 0 et de 1, envoyée en électricité, lumière ou ondes.' }
-      ];
-      let k = 0, dir = 1;
-      const row = el('div', { class: 'a-row' });
-      const prev = el('button', { class: 'a-btn ghost', type: 'button' }, '← Étape précédente');
-      const next = el('button', { class: 'a-btn', type: 'button' }, 'Étape suivante →');
-      const mode = el('span', { class: 'a-note' });
-      row.append(prev, next, mode); body.appendChild(row);
-      const view = el('div'); body.appendChild(view);
-      const txt = el('p', { class: 'a-note' }); body.appendChild(txt);
-      const colors = ['var(--surface)', 'var(--accent-soft)', 'var(--signal-soft)', 'var(--surface-2)'];
-      function render() {
-        // phase envoi : 0..4 ; phase arrivée : 5..8 (on rouvre)
-        const sending = k <= 4;
-        const level = sending ? k : 8 - k; // nombre d'enveloppes visibles (0..4)
-        const s = steps[Math.min(level, 4)];
-        mode.textContent = sending ? `Envoi · couche ${s.c}` : `Arrivée · on ouvre l'enveloppe ${s.c === 'Physique' ? 'des bits' : s.c}`;
-        if (level === 4) {
-          let bits = '';
-          for (let i = 0; i < 96; i++) bits += ((i * 7 + 3) % 5 < 2 ? '1' : '0');
-          view.innerHTML = `<div class="a-out" style="letter-spacing:.12em">${bits.replace(/(.{8})/g, '$1 ')}…</div>`;
-        } else {
-          let inner = `<div style="padding:10px 12px;border:1px dashed var(--muted);border-radius:6px;font-family:var(--font-mono);font-size:.82rem;min-width:0">GET /  (la page d'accueil)</div>`;
-          for (let i = 1; i <= level; i++) {
-            const st = steps[i];
-            const tail = i === 3 ? `<span style="font-family:var(--font-mono);font-size:.75rem;align-self:center;padding:0 6px">FCS</span>` : '';
-            inner = `<div style="display:flex;gap:8px;align-items:stretch;padding:8px;border-radius:8px;border:1.5px solid var(--accent);background:${colors[i]};min-width:0;flex-wrap:wrap">
-              <span style="font-family:var(--font-mono);font-size:.75rem;align-self:center;max-width:12rem">${st.h}</span>
-              <div style="flex:1;min-width:0;display:grid">${inner}</div>${tail}</div>`;
-          }
-          view.innerHTML = inner;
-        }
-        txt.innerHTML = `<b>${s.n}</b> — ${sending ? s.t : (level === 0 ? 'Le navigateur du serveur lit la demande : toutes les enveloppes sont ouvertes, dans l\'ordre inverse.' : 'On retire l\'enveloppe ' + s.n.toLowerCase() + ' et on passe le contenu à la couche du dessus.')}`;
-        prev.disabled = k === 0; next.textContent = k === 8 ? 'Recommencer' : 'Étape suivante →';
-      }
-      next.addEventListener('click', () => { k = k === 8 ? 0 : k + 1; render(); });
-      prev.addEventListener('click', () => { if (k > 0) k--; render(); });
-      render();
-    }
-  });
-
-  /* ===== Module 2 : la lampe torche, le débit et le codage Manchester ===== */
-  define('lampe', {
-    titre: 'Envoyer un mot avec une lampe',
-    init(body, ctx) {
-      const row = el('div', { class: 'a-row' });
-      const input = el('input', { class: 'a-input', id: 'lampe-mot', value: 'Awa', maxlength: 6, size: 8, 'aria-label': 'Mot à envoyer' });
-      const speed = el('input', { type: 'range', min: 1, max: 12, value: 4, id: 'lampe-debit', 'aria-label': 'Débit' });
-      const sl = el('label', { for: 'lampe-debit' }, 'Débit : <b>4 bit/s</b>');
-      const go = el('button', { class: 'a-btn', type: 'button' }, 'Clignoter');
-      let code = 'brut';
-      row.append(el('label', { for: 'lampe-mot' }, 'Mot :'), input, sl, speed, seg([{ v: 'brut', l: 'Allumé = 1' }, { v: 'man', l: 'Manchester' }], code, v => { code = v; draw(-1); }), go);
-      body.appendChild(row);
-      const W = 640, H = 170; const s = stage(body, W, H);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      let bits = [];
-      function toBits() {
-        const bytes = new TextEncoder().encode(input.value || ' ');
-        bits = []; bytes.forEach(b => { for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1); });
-        return bytes;
-      }
-      function draw(cur) {
-        const bytes = toBits();
-        s.innerHTML = '';
-        const on = cur >= 0 && (code === 'brut' ? bits[cur] === 1 : true);
-        svg(s, 'circle', { cx: 50, cy: 62, r: 30, class: on && code === 'brut' ? 's-sig' : 's-node', id: 'lampe-c' });
-        svg(s, 'text', { x: 50, y: 112, 'text-anchor': 'middle', class: 's-txt-m' }, 'la lampe');
-        const n = bits.length, x0 = 110, w = Math.min(22, (W - x0 - 10) / n);
-        // signal
-        let d = '';
-        for (let i = 0; i < n; i++) {
-          const x = x0 + i * w, b = bits[i];
-          if (code === 'brut') { const y = b ? 30 : 90; d += (i ? 'L' : 'M') + x + ' ' + y + ' L' + (x + w) + ' ' + y; }
-          else { // Manchester : 1 = bas→haut, 0 = haut→bas, au milieu du bit
-            const y1 = b ? 90 : 30, y2 = b ? 30 : 90;
-            d += (i ? 'L' : 'M') + x + ' ' + y1 + ' L' + (x + w / 2) + ' ' + y1 + ' L' + (x + w / 2) + ' ' + y2 + ' L' + (x + w) + ' ' + y2;
-          }
-        }
-        svg(s, 'path', { d, class: 's-accent', 'stroke-width': 2 });
-        for (let i = 0; i < n; i++) {
-          const x = x0 + i * w;
-          if (i % 8 === 0) svg(s, 'line', { x1: x, x2: x, y1: 20, y2: 140, class: 's-line' });
-          svg(s, 'text', { x: x + w / 2, y: 112, 'text-anchor': 'middle', class: i === cur ? 's-mono' : 's-txt-m', 'font-weight': i === cur ? 700 : 400, 'font-size': 10 }, bits[i]);
-          if (i === cur) svg(s, 'rect', { x, y: 20, width: w, height: 100, class: 's-sig', opacity: 0.18 });
-        }
-        Array.from(bytes).forEach((b, j) => {
-          const ch = new TextDecoder().decode(new Uint8Array([b]));
-          svg(s, 'text', { x: x0 + (j * 8 + 4) * w, y: 136, 'text-anchor': 'middle', class: 's-mono' }, /^[\x20-\x7e]$/.test(ch) ? `« ${ch} » = ${b}` : b);
-        });
-        svg(s, 'text', { x: x0, y: 158, class: 's-txt-m' }, code === 'brut'
-          ? 'Haut = lampe allumée (1), bas = éteinte (0). Plusieurs 1 de suite = une longue lumière : difficile à compter.'
-          : 'Manchester : chaque bit a un changement au milieu. Le récepteur cale son horloge dessus.');
-        const r = +speed.value;
-        sl.innerHTML = `Débit : <b>${r} bit/s</b>`;
-        out.textContent = `${bytes.length} octet(s) = ${n} bits. À ${r} bit/s, il faut ${(n / r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s. Une fibre à 1 Gbit/s enverrait ces ${n} bits en ${n} nanosecondes.`;
-      }
-      let running = false;
-      async function run() {
-        if (running) { ctx.reset(); running = false; go.textContent = 'Clignoter'; draw(-1); return; }
-        running = true; go.textContent = 'Arrêter';
-        toBits();
-        for (let i = 0; i < bits.length; i++) {
-          draw(i);
-          await ctx.wait(1000 / +speed.value);
-        }
-        running = false; go.textContent = 'Clignoter'; draw(-1);
-      }
-      go.addEventListener('click', run);
-      input.addEventListener('input', () => { if (!running) draw(-1); });
-      speed.addEventListener('input', () => { if (!running) draw(-1); else sl.innerHTML = `Débit : <b>${speed.value} bit/s</b>`; });
-      draw(-1);
-    }
-  });
-
-  /* ===== Module 2 : constellations et bruit ===== */
-  define('constellation', {
-    titre: 'Plus de bits par symbole, moins de place pour le bruit',
-    init(body) {
-      const mods = { BPSK: 1, QPSK: 2, '16-QAM': 4, '64-QAM': 6, '256-QAM': 8 };
-      let mod = '16-QAM';
-      const row = el('div', { class: 'a-row' });
-      const snr = el('input', { type: 'range', min: 0, max: 40, value: 20, id: 'qam-snr', 'aria-label': 'SNR en dB' });
-      const sl = el('label', { for: 'qam-snr' }, 'SNR : <b>20 dB</b>');
-      row.append(seg(Object.keys(mods), mod, v => { mod = v; draw(); }), sl, snr);
-      body.appendChild(row);
-      const grid = el('div', { class: 'a-grid2' });
-      const cwrap = el('div', { class: 'a-panel' });
-      const canvas = el('canvas', { width: 520, height: 520, style: 'width:100%;max-width:300px;aspect-ratio:1;justify-self:center', 'aria-label': 'Constellation' });
-      cwrap.appendChild(canvas);
-      const info = el('div', { class: 'a-panel' });
-      grid.append(cwrap, info); body.appendChild(grid);
-      function points(m) {
-        const b = mods[m];
-        if (b === 1) return [[-1, 0], [1, 0]];
-        const side = Math.pow(2, b / 2), pts = [];
-        for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) pts.push([2 * i - side + 1, 2 * j - side + 1]);
-        const e = pts.reduce((s, p) => s + p[0] * p[0] + p[1] * p[1], 0) / pts.length;
-        return pts.map(p => [p[0] / Math.sqrt(e), p[1] / Math.sqrt(e)]);
-      }
-      function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+      const W = 640, H = 240, s = stage(body, W, H);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      const C = [320, 125];
+      const pcs = { A: [90, 50], B: [550, 50], C: [90, 200], D: [550, 200] };
       function draw() {
-        const db = +snr.value; sl.innerHTML = `SNR : <b>${db} dB</b>`;
-        const pts = points(mod), lin = Math.pow(10, db / 10), sigma = Math.sqrt(1 / (2 * lin));
-        const g = canvas.getContext('2d'), W = canvas.width, sc = W / 3.4, c = W / 2;
-        const css = getComputedStyle(canvas);
-        g.clearRect(0, 0, W, W);
-        g.fillStyle = css.getPropertyValue('--bg'); g.fillRect(0, 0, W, W);
-        g.strokeStyle = css.getPropertyValue('--line'); g.lineWidth = 2;
-        g.beginPath(); g.moveTo(c, 0); g.lineTo(c, W); g.moveTo(0, c); g.lineTo(W, c); g.stroke();
-        let err = 0; const N = 3000;
-        g.fillStyle = css.getPropertyValue('--signal'); g.globalAlpha = 0.35;
-        for (let k = 0; k < N; k++) {
-          const p = pts[(Math.random() * pts.length) | 0];
-          const x = p[0] + sigma * gauss(), y = p[1] + sigma * gauss();
-          let best = 0, bd = Infinity;
-          pts.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; best = i; } });
-          if (pts[best] !== p) err++;
-          g.fillRect(c + x * sc - 2, c - y * sc - 2, 4, 4);
-        }
-        g.globalAlpha = 1; g.fillStyle = css.getPropertyValue('--accent');
-        const r = Math.max(4, 14 - pts.length / 24);
-        pts.forEach(p => { g.beginPath(); g.arc(c + p[0] * sc, c - p[1] * sc, r, 0, 7); g.fill(); });
-        const rate = err / N * 100;
-        const ok = rate < 1;
-        info.innerHTML = `<h4>${mod}</h4>
-          <div class="a-big">${mods[mod]} bit${mods[mod] > 1 ? 's' : ''} <span class="a-note">par symbole</span></div>
-          <div>${pts.length} points possibles : chaque point bleu est une combinaison de bits.</div>
-          <div>Symboles mal lus : <span class="${ok ? 'a-ok' : 'a-bad'}">${rate.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span></div>
-          <p class="a-note">${ok ? 'Le nuage orange (le bruit) reste autour de chaque point : la liaison tient.' : 'Les nuages se touchent : le récepteur confond les points. Baisse la modulation ou rapproche-toi de l\'antenne (SNR plus grand).'}</p>`;
-      }
-      snr.addEventListener('input', draw); draw();
-    }
-  });
-
-  /* ===== Module 2 : bilan de liaison ===== */
-  define('bilan', {
-    titre: 'Calculer un bilan de liaison fibre',
-    init(body) {
-      const f = [
-        ['dist', 'Distance (km)', 30, 1, 120, 1], ['conn', 'Connecteurs', 2, 0, 10, 1], ['soud', 'Soudures', 6, 0, 40, 1],
-        ['tx', 'Puissance émise (dBm)', 0, -10, 10, 0.5], ['sens', 'Sensibilité du récepteur (dBm)', -20, -40, -5, 0.5]
-      ];
-      const form = el('div', { class: 'a-grid2' }); const inputs = {};
-      f.forEach(([k, l, v, mi, ma, st]) => {
-        const id = 'bil-' + k;
-        const box = el('label', { for: id, style: 'display:grid;gap:4px' }, `<span>${l}</span>`);
-        inputs[k] = el('input', { class: 'a-input', type: 'number', id, value: v, min: mi, max: ma, step: st });
-        box.appendChild(inputs[k]); form.appendChild(box);
-      });
-      const lbox = el('label', { for: 'bil-lambda', style: 'display:grid;gap:4px' }, '<span>Longueur d\'onde</span>');
-      inputs.lambda = el('select', { class: 'a-input', id: 'bil-lambda' }, '<option value="0.35">1310 nm (0,35 dB/km)</option><option value="0.22">1550 nm (0,22 dB/km)</option>');
-      lbox.appendChild(inputs.lambda); form.appendChild(lbox);
-      body.appendChild(form);
-      const s = stage(body, 640, 200);
-      const out = el('div', { class: 'a-out' }); body.appendChild(out);
-      const fmt = v => v.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
-      function calc() {
-        const v = k => parseFloat(inputs[k].value) || 0;
-        const a = parseFloat(inputs.lambda.value);
-        const lf = v('dist') * a, lc = v('conn') * 0.5, ls = v('soud') * 0.1, tot = lf + lc + ls;
-        const rx = v('tx') - tot, marge = rx - v('sens'), ok = marge >= 3;
-        // échelle verticale en dBm : de tx+2 à min(sens, rx)-4
-        const hi = v('tx') + 2, lo = Math.min(v('sens'), rx) - 4;
-        const Y = d => 20 + (hi - d) / (hi - lo) * 150;
         s.innerHTML = '';
-        for (let d = Math.ceil(lo / 5) * 5; d <= hi; d += 5) {
-          svg(s, 'line', { x1: 60, x2: 630, y1: Y(d), y2: Y(d), class: 's-line' });
-          svg(s, 'text', { x: 54, y: Y(d) + 4, 'text-anchor': 'end', class: 's-txt-m' }, d + ' dBm');
-        }
-        const stepsX = [90, 230, 370, 510];
-        const levels = [v('tx'), v('tx') - lf, v('tx') - lf - lc, rx];
-        const names = ['Émis', `Fibre −${fmt(lf)} dB`, `Connecteurs −${fmt(lc)} dB`, `Soudures −${fmt(ls)} dB`];
-        let d = '';
-        levels.forEach((L, i) => { d += (i ? ' L' : 'M') + stepsX[i] + ' ' + Y(L) + ' L' + (stepsX[i] + 90) + ' ' + Y(L); });
-        svg(s, 'path', { d, class: 's-accent', 'stroke-width': 3 });
-        levels.forEach((L, i) => svg(s, 'text', { x: stepsX[i] + 45, y: Y(L) - 7, 'text-anchor': 'middle', class: 's-txt', 'font-size': 11 }, names[i]));
-        svg(s, 'line', { x1: 60, x2: 630, y1: Y(v('sens')), y2: Y(v('sens')), class: 's-bad-stroke', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
-        svg(s, 'text', { x: 628, y: Y(v('sens')) + 14, 'text-anchor': 'end', class: 's-txt-m' }, 'sensibilité du récepteur');
-        svg(s, 'line', { x1: 615, x2: 615, y1: Y(rx), y2: Y(v('sens')), class: ok ? 's-accent' : 's-bad-stroke', 'stroke-width': 2 });
-        svg(s, 'text', { x: 608, y: (Y(rx) + Y(v('sens'))) / 2 + 4, 'text-anchor': 'end', class: 's-txt', 'font-weight': 600 }, `marge ${fmt(marge)} dB`);
-        out.innerHTML = `Pertes = ${fmt(v('dist'))} × ${fmt(a)} + ${v('conn')} × 0,5 + ${v('soud')} × 0,1 = ${fmt(lf)} + ${fmt(lc)} + ${fmt(ls)} = <b>${fmt(tot)} dB</b>
-Puissance reçue = ${fmt(v('tx'))} − ${fmt(tot)} = <b>${fmt(rx)} dBm</b>
-Marge = ${fmt(rx)} − (${fmt(v('sens'))}) = <b>${fmt(marge)} dB</b> → <span class="${ok ? 'a-ok' : 'a-bad'}">${ok ? 'la liaison passe (marge ≥ 3 dB)' : 'la liaison ne passe pas (marge < 3 dB)'}</span>
-Latence aller simple : ${fmt(v('dist'))} km × 5 µs = ${fmt(v('dist') * 5)} µs`;
+        Object.entries(pcs).forEach(([k, p]) => { line(s, p[0], p[1], C[0], C[1]); box(s, p[0] - 30, p[1] - 18, 60, 36, 'PC ' + k); });
+        box(s, C[0] - 45, C[1] - 20, 90, 40, mode === 'hub' ? 'HUB' : 'SWITCH', { acc: true });
+        out.textContent = mode === 'hub' ? 'Le hub recopie tout sur tous les ports.' : 'Le switch envoie chaque trame seulement vers son destinataire.';
       }
-      Object.values(inputs).forEach(i => i.addEventListener('input', calc)); calc();
-      body.appendChild(el('p', { class: 'a-note' }, 'Les valeurs de départ sont celles de l\'exemple du cours. Essaie ensuite celles de l\'exercice 2 pour vérifier ta réponse.'));
-    }
-  });
-
-  /* ===== Module 3 : hub ou switch, la table d'adresses MAC ===== */
-  define('switch-mac', {
-    titre: 'Le hub crie à tous, le switch apprend',
-    init(body, ctx) {
-      const pcs = [{ n: 'PC A', mac: 'AA:AA', port: 1 }, { n: 'PC B', mac: 'BB:BB', port: 2 }, { n: 'PC C', mac: 'CC:CC', port: 3 }, { n: 'PC D', mac: 'DD:DD', port: 4 }];
-      let mode = 'switch'; const table = {}; let wasted = 0;
-      const row = el('div', { class: 'a-row' });
-      const src = el('select', { class: 'a-input', id: 'sw-src', 'aria-label': 'Expéditeur' }, pcs.map((p, i) => `<option value="${i}">${p.n}</option>`).join(''));
-      const dst = el('select', { class: 'a-input', id: 'sw-dst', 'aria-label': 'Destinataire' }, pcs.map((p, i) => `<option value="${i}" ${i === 2 ? 'selected' : ''}>${p.n}</option>`).join(''));
-      const send = el('button', { class: 'a-btn', type: 'button' }, 'Envoyer la trame');
-      const clr = el('button', { class: 'a-btn ghost', type: 'button' }, 'Vider la table');
-      row.append(seg([{ v: 'hub', l: 'Hub' }, { v: 'switch', l: 'Switch' }], mode, v => { mode = v; reset(); }), src, el('span', { class: 'a-note' }, '→'), dst, send, clr);
-      body.appendChild(row);
-      const grid = el('div', { class: 'a-grid2' });
-      const sw = el('div'); const tb = el('div', { class: 'a-panel' });
-      grid.append(sw, tb); body.appendChild(grid);
-      const s = stage(sw, 420, 300);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      const C = [210, 150], pos = [[70, 50], [350, 50], [70, 250], [350, 250]];
-      const marks = [];
-      function base() {
-        s.innerHTML = '';
-        pos.forEach((p, i) => svg(s, 'line', { x1: C[0], y1: C[1], x2: p[0], y2: p[1], class: 's-wire' }));
-        svg(s, 'rect', { x: C[0] - 50, y: C[1] - 22, width: 100, height: 44, rx: 7, class: 's-node-acc' });
-        svg(s, 'text', { x: C[0], y: C[1] + 5, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 700 }, mode === 'hub' ? 'HUB' : 'SWITCH');
-        pos.forEach((p, i) => {
-          const px = C[0] + (p[0] - C[0]) * 0.28, py = C[1] + (p[1] - C[1]) * 0.28;
-          svg(s, 'text', { x: px + (p[0] < C[0] ? -6 : 6), y: py + (p[1] < C[1] ? -2 : 12), 'text-anchor': p[0] < C[0] ? 'end' : 'start', class: 's-txt-m' }, 'port ' + pcs[i].port);
-          svg(s, 'rect', { x: p[0] - 34, y: p[1] - 20, width: 68, height: 40, rx: 6, class: 's-node' });
-          svg(s, 'text', { x: p[0], y: p[1] - 2, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, pcs[i].n);
-          svg(s, 'text', { x: p[0], y: p[1] + 12, 'text-anchor': 'middle', class: 's-mono', 'font-size': 10 }, pcs[i].mac);
-          marks[i] = svg(s, 'text', { x: p[0], y: p[1] + (p[1] < C[1] ? -28 : 36), 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, '');
-        });
-      }
-      function renderTable(hl) {
-        if (mode === 'hub') { tb.innerHTML = '<h4>Table MAC</h4><p class="a-note">Un hub n\'a pas de table : il ne lit pas les adresses. Tout ce qui entre ressort partout.</p>'; return; }
-        const rows = Object.keys(table).map(m => `<tr class="${m === hl ? 'hit' : ''}"><td>${m}</td><td>port ${table[m]}</td></tr>`).join('');
-        tb.innerHTML = `<h4>Table MAC du switch</h4><table class="a-table"><tr><th>MAC</th><th>Port</th></tr>${rows || '<tr><td colspan="2">(vide)</td></tr>'}</table>`;
-      }
-      function frameDot() { const g = svg(s, 'g'); svg(g, 'rect', { x: -12, y: -8, width: 24, height: 16, rx: 3, class: 's-sig' }); return g; }
-      async function move(a, b, ms) { const g = frameDot(); await ctx.tween(ms, t => g.setAttribute('transform', `translate(${a[0] + (b[0] - a[0]) * t},${a[1] + (b[1] - a[1]) * t})`)); g.remove(); }
-      function reset() { ctx.reset(); base(); renderTable(); wasted = 0; send.disabled = false; out.textContent = mode === 'hub' ? 'Choisis un expéditeur et un destinataire, puis envoie.' : 'La table est vide au départ. Envoie quelques trames et regarde-la se remplir.'; }
-      async function go() {
-        const a = +src.value, b = +dst.value;
-        if (a === b) { out.textContent = 'Choisis deux PC différents.'; return; }
-        send.disabled = true; base(); renderTable();
-        await move(pos[a], C, 600);
-        let targets, why;
-        if (mode === 'hub') { targets = [0, 1, 2, 3].filter(i => i !== a); why = 'Le hub recopie la trame sur tous les autres ports.'; }
-        else {
-          const learnt = !table[pcs[a].mac]; table[pcs[a].mac] = pcs[a].port; renderTable(pcs[a].mac);
-          const known = table[pcs[b].mac];
-          if (known) { targets = [b]; why = `${learnt ? `Le switch note « ${pcs[a].mac} est au port ${pcs[a].port} ». ` : ''}Il connaît ${pcs[b].mac} (port ${known}) : il n'envoie que là.`; }
-          else { targets = [0, 1, 2, 3].filter(i => i !== a); why = `${learnt ? `Le switch note « ${pcs[a].mac} est au port ${pcs[a].port} ». ` : ''}Il ne connaît pas encore ${pcs[b].mac} : il inonde tous les ports sauf celui d'arrivée (flooding).`; }
-          await ctx.wait(350);
-        }
-        await Promise.all(targets.map(i => move(C, pos[i], 700)));
-        targets.forEach(i => {
-          marks[i].textContent = i === b ? '✓ pour moi' : '✕ pas pour moi';
-          marks[i].setAttribute('class', i === b ? 's-txt' : 's-txt-m');
-          if (i !== b) wasted++;
-        });
-        out.textContent = why + ` Trames reçues pour rien depuis le début : ${wasted}.`;
-        send.disabled = false;
-      }
-      send.addEventListener('click', go);
-      clr.addEventListener('click', () => { Object.keys(table).forEach(k => delete table[k]); reset(); });
-      reset();
-    }
-  });
-
-  /* ===== Module 4 : un octet en binaire ===== */
-  define('octet', {
-    titre: 'Les 8 poids d\'un octet',
-    init(body) {
-      const w = [128, 64, 32, 16, 8, 4, 2, 1]; let bits = [1, 1, 0, 0, 0, 0, 0, 0];
-      const row = el('div', { class: 'a-row', style: 'gap:6px' });
-      const btns = w.map((p, i) => {
-        const b = el('button', { type: 'button', class: 'a-btn ghost', style: 'display:grid;min-width:3.1rem;padding:6px 4px;font-family:var(--font-mono)' });
-        b.addEventListener('click', () => { bits[i] ^= 1; render(); });
-        row.appendChild(b); return b;
-      });
-      body.appendChild(row);
-      const r2 = el('div', { class: 'a-row' });
-      const dec = el('input', { class: 'a-input', type: 'number', min: 0, max: 255, id: 'oct-dec', style: 'width:6rem', 'aria-label': 'Valeur décimale' });
-      r2.append(el('label', { for: 'oct-dec' }, 'Ou tape un nombre de 0 à 255 :'), dec);
-      body.appendChild(r2);
-      const out = el('div', { class: 'a-out' }); body.appendChild(out);
-      function render(fromInput) {
-        const v = bits.reduce((s, b, i) => s + b * w[i], 0);
-        btns.forEach((b, i) => { b.setAttribute('aria-pressed', String(!!bits[i])); b.innerHTML = `<span style="font-size:1.2rem">${bits[i]}</span><span style="font-size:.7rem;opacity:.8">${w[i]}</span>`; });
-        if (!fromInput) dec.value = v;
-        const parts = w.filter((p, i) => bits[i]);
-        out.textContent = `${bits.join('')} = ${parts.length ? parts.join(' + ') : '0'} = ${v}`;
-      }
-      dec.addEventListener('input', () => {
-        let v = Math.max(0, Math.min(255, parseInt(dec.value, 10) || 0));
-        bits = w.map(p => { if (v >= p) { v -= p; return 1; } return 0; }); render(true);
-      });
-      render();
-    }
-  });
-
-  /* ===== Module 4 : la méthode du nombre magique ===== */
-  define('nombre-magique', {
-    titre: 'La méthode du nombre magique, pas à pas',
-    init(body) {
-      const row = el('div', { class: 'a-row' });
-      const inp = el('input', { class: 'a-input', id: 'nm-ip', value: '192.168.10.77/26', size: 20, 'aria-label': 'Adresse et masque' });
-      row.append(el('label', { for: 'nm-ip' }, 'Adresse/masque :'), inp);
-      ['172.16.45.130/27', '10.0.0.200/25', '192.168.1.25/24', '10.20.37.9/20'].forEach(ex => {
-        const b = el('button', { type: 'button', class: 'a-btn ghost' }, ex); b.addEventListener('click', () => { inp.value = ex; calc(); }); row.appendChild(b);
-      });
-      body.appendChild(row);
-      const s = stage(body, 640, 92);
-      const out = el('div', { class: 'a-out' }); body.appendChild(out);
-      function calc() {
-        const m = inp.value.trim().match(/^(\d+\.\d+\.\d+\.\d+)\s*\/\s*(\d{1,2})$/);
-        const a = m && ip.parse(m[1]), n = m ? +m[2] : -1;
-        s.innerHTML = '';
-        if (a === null || !m || n < 1 || n > 30) { out.textContent = 'Écris une adresse suivie de /masque, par exemple 192.168.10.77/26 (masque de /1 à /30).'; return; }
-        const mask = ip.mask(n), net = (a & mask) >>> 0, bc = (net | (~mask >>> 0)) >>> 0;
-        const octs = ip.str(mask).split('.').map(Number), aO = ip.str(a).split('.').map(Number);
-        let k = octs.findIndex(o => o !== 255 && o !== 0), pas, line1;
-        if (k < 0) { k = n / 8 - 1; pas = 1; line1 = `Le masque ne coupe aucun octet : le réseau s'arrête pile à la fin du ${k + 1}e octet. Les octets suivants sont entiers pour les machines.`; }
-        else { pas = 256 - octs[k]; line1 = `1. L'octet intéressant est le ${k + 1}e : le masque y vaut ${octs[k]}.\n2. Pas = 256 − ${octs[k]} = ${pas}.`; }
-        const hosts = Math.pow(2, 32 - n) - 2;
-        let txt = `Masque /${n} = ${ip.str(mask)}\n${line1}\n`;
-        if (octs.findIndex(o => o !== 255 && o !== 0) >= 0) {
-          const start = Math.floor(aO[k] / pas) * pas;
-          const list = []; for (let x = 0; x < 256; x += pas) list.push(x);
-          txt += `3. Les réseaux de cet octet : ${list.length <= 16 ? list.join(', ') : list.slice(0, 6).join(', ') + ', … , ' + list.slice(-2).join(', ')}.\n   ${aO[k]} est entre ${start} et ${start + pas - 1}.\n4. Broadcast = début du suivant − 1 = ${start + pas} − 1 = ${start + pas - 1}.\n`;
-          // règle graduée de l'octet intéressant
-          const X = v => 20 + v / 256 * 600;
-          for (let x = 0; x < 256; x += pas) {
-            const cur = x === start;
-            svg(s, 'rect', { x: X(x), y: 26, width: Math.max(1, X(x + pas) - X(x) - (pas >= 4 ? 1 : 0)), height: 26, class: cur ? 's-sig' : 's-surface', stroke: 'var(--line)', opacity: cur ? 0.85 : 1 });
-            if (list.length <= 16) svg(s, 'text', { x: X(x) + 2, y: 66, class: 's-txt-m' }, x);
-          }
-          svg(s, 'text', { x: 620, y: 66, 'text-anchor': 'end', class: 's-txt-m' }, '255');
-          svg(s, 'line', { x1: X(aO[k] + 0.5), x2: X(aO[k] + 0.5), y1: 18, y2: 58, class: 's-bad-stroke', 'stroke-width': 2 });
-          svg(s, 'text', { x: X(aO[k] + 0.5), y: 14, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 700 }, aO[k]);
-          svg(s, 'text', { x: 20, y: 86, class: 's-txt-m' }, `${k + 1}e octet de 0 à 255, découpé en blocs de ${pas} : le bloc orange contient ton adresse.`);
+      go.addEventListener('click', async () => {
+        ctx.reset(); draw(); go.disabled = true;
+        const a = token(s, 'A→B'), c = token(s, 'C→D');
+        await Promise.all([move(ctx, a, [pcs.A, C], 900), move(ctx, c, [pcs.C, C], 900)]);
+        if (mode === 'hub') {
+          a.remove(); c.remove();
+          const g = svg(s, 'g', {});
+          ['A', 'B', 'C', 'D'].forEach(k => { const t = token(g, '###', { bad: true }); place(t, ...C); move(ctx, t, [C, pcs[k]], 800); });
+          await ctx.wait(900);
+          out.innerHTML = '<span class="a-bad">Collision !</span> Les deux signaux se sont mélangés dans le hub. Tout le monde reçoit du charabia, et A et C devront réessayer.';
         } else {
-          svg(s, 'text', { x: 20, y: 46, class: 's-txt-m' }, 'Masque aligné sur un octet : pas de découpage à faire dans un octet.');
+          await Promise.all([move(ctx, a, [C, pcs.B], 800), move(ctx, c, [C, pcs.D], 800)]);
+          out.innerHTML = '<span class="a-ok">Aucune collision.</span> Chaque trame est allée directement à son destinataire ; B ne voit pas la trame de C, et inversement.';
         }
-        txt += `\nRéseau      ${ip.str(net)}/${n}\nBroadcast   ${ip.str(bc)}\nMachines    ${ip.str(net + 1)} à ${ip.str(bc - 1)}\nNombre      2^${32 - n} − 2 = ${hosts.toLocaleString('fr-FR')} adresses utilisables`;
-        out.textContent = txt;
-      }
-      inp.addEventListener('input', calc); calc();
+        go.disabled = false;
+      });
+      draw();
     }
   });
 
-  /* ===== Module 5 : le plus long préfixe ===== */
-  define('prefixe', {
-    titre: 'Quelle route choisit le routeur ?',
+  define('film-switch', {
+    titre: 'Le switch apprend où est chaque machine', tag: PAS,
     init(body, ctx) {
-      const routes = [
-        { r: '0.0.0.0/0', via: 'R4', src: 'statique (route par défaut)' },
-        { r: '10.0.0.0/8', via: 'R2', src: 'OSPF' },
-        { r: '10.1.1.0/24', via: 'R3', src: 'OSPF' },
-        { r: '192.168.1.0/24', via: 'gi0/0', src: 'connectée' }
-      ].map(x => { const [a, n] = x.r.split('/'); return Object.assign(x, { net: ip.parse(a), n: +n }); });
+      const PCX = { A: 70, B: 170, C: 270, D: 370 }, PY = 45, SY = 175, port = { A: 1, B: 2, C: 3, D: 4 };
+      const TX = 450;
+      const up = k => [[PCX[k], PY + 22], [PCX[k], SY - 18]];
+      const down = k => [[PCX[k], SY - 18], [PCX[k], PY + 22]];
+      function row(s, i, mac, p) { txt(s, TX + 40, 92 + i * 26, mac, { cls: 's-mono' }); txt(s, TX + 130, 92 + i * 26, 'port ' + p, { cls: 's-mono' }); }
+      film(body, ctx, { voix: false,
+        w: 640, h: 260,
+        base(s) {
+          Object.keys(PCX).forEach(k => { line(s, PCX[k], PY + 18, PCX[k], SY - 18); box(s, PCX[k] - 34, PY - 20, 68, 40, 'PC ' + k); txt(s, PCX[k] + 14, SY - 26, 'port ' + port[k], { cls: 's-txt-m', anchor: 'start', size: 10 }); });
+          box(s, 30, SY - 18, 380, 40, 'SWITCH', { acc: true });
+          svg(s, 'rect', { x: TX, y: 40, width: 180, height: 150, rx: 8, class: 's-node' });
+          txt(s, TX + 90, 62, 'Table d\'adresses MAC', { bold: true });
+          line(s, TX + 10, 72, TX + 170, 72, 's-line', 1);
+        },
+        scenes: [
+          { dit: 'Voici un switch tout neuf. Quatre ordinateurs sont branchés sur ses ports 1 à 4. Sa table d\'adresses MAC est vide.' },
+          { dit: 'A envoie une trame à C. Elle entre dans le switch par le port 1.',
+            draw: async (s, c) => { const g = token(s, 'A→C'); await move(c, g, up('A'), 800); g.remove(); } },
+          { dit: 'Le switch lit l\'adresse de l\'expéditeur, et note : A est derrière le port 1.',
+            draw: async (s, c) => { const g = svg(s, 'g', {}); row(g, 0, 'MAC A', 1); await fade(c, g, 500); } },
+          { dit: 'Il ne sait pas encore où se trouve C. Alors il envoie la trame sur tous les autres ports. C\'est l\'inondation.',
+            draw: async (s, c) => { const gs = ['B', 'C', 'D'].map(k => { const g = token(s, 'A→C'); return [g, k]; });
+              await Promise.all(gs.map(([g, k]) => move(c, g, down(k), 800))); gs.forEach(([g]) => g.remove());
+              const t = txt(s, 220, 245, 'B et D jettent la trame : elle n\'est pas pour eux.', { cls: 's-txt-m' }); await fade(c, t); } },
+          { dit: 'C la garde, et répond à A. La réponse entre par le port 3.',
+            draw: async (s, c) => { const g = token(s, 'C→A'); await move(c, g, up('C'), 800); g.remove(); } },
+          { dit: 'Le switch apprend : C est derrière le port 3. Et comme il sait déjà où est A, il envoie la réponse seulement sur le port 1.',
+            draw: async (s, c) => { const r = svg(s, 'g', {}); row(r, 1, 'MAC C', 3); await fade(c, r, 500);
+              const g = token(s, 'C→A'); await move(c, g, down('A'), 800); g.remove(); } },
+          { dit: 'Désormais, entre A et C, les trames ne vont plus que là où il faut. B et D ne sont plus dérangés, et il n\'y a plus de collisions.' }
+        ]
+      });
+    }
+  });
+
+  /* ======================= Chapitre 3 ======================= */
+  define('chez-moi', {
+    titre: 'Le destinataire est-il dans ma rue ?',
+    init(body) {
       const row = el('div', { class: 'a-row' });
-      const inp = el('input', { class: 'a-input', id: 'pf-ip', value: '10.1.1.5', size: 14, 'aria-label': 'Adresse de destination' });
-      const go = el('button', { class: 'a-btn', type: 'button' }, 'Router le paquet');
-      row.append(el('label', { for: 'pf-ip' }, 'Destination :'), inp, go);
-      ['10.1.1.5', '10.7.3.2', '8.8.8.8', '192.168.1.40'].forEach(ex => { const b = el('button', { type: 'button', class: 'a-btn ghost' }, ex); b.addEventListener('click', () => { inp.value = ex; run(); }); row.appendChild(b); });
+      const me = el('input', { class: 'a-input', value: '192.168.1.25', 'aria-label': 'Mon adresse IP', style: 'width:9.5em' });
+      const m = el('select', { class: 'a-input', 'aria-label': 'Masque' });
+      [8, 16, 24, 25, 26, 27, 28].forEach(n => m.appendChild(el('option', { value: n }, '/' + n)));
+      m.value = 24;
+      const dst = el('input', { class: 'a-input', value: '192.168.2.10', 'aria-label': 'Adresse du destinataire', style: 'width:9.5em' });
+      row.append(el('label', {}, 'Moi :'), me, m, el('label', {}, 'Destinataire :'), dst);
       body.appendChild(row);
-      const tw = el('div', { style: 'overflow-x:auto' }); body.appendChild(tw);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      function table(state) {
-        tw.innerHTML = `<table class="a-table"><tr><th>Réseau</th><th>Masque</th><th>Sortie</th><th>Source</th><th>Correspond ?</th></tr>${routes.map((r, i) => `<tr class="${state[i] || ''}"><td>${r.r}</td><td>/${r.n}</td><td>${r.via}</td><td style="font-family:var(--font-ui)">${r.src}</td><td>${state[i] === 'hit' || state[i] === 'win' ? 'oui' : state[i] === 'miss' ? 'non' : ''}</td></tr>`).join('')}</table>`;
+      const out = el('div', { class: 'a-out' }); body.appendChild(out);
+      function draw() {
+        const a = ip.parse(me.value), b = ip.parse(dst.value), n = +m.value;
+        if (a == null || b == null) { out.innerHTML = '<span class="a-bad">Écris des adresses du type 192.168.1.25 (4 nombres de 0 à 255).</span>'; return; }
+        const mk = ip.mask(n), na = (a & mk) >>> 0, nb = (b & mk) >>> 0;
+        const hl = v => { const bin = ip.bin(v); let k = 0; return bin.split('').map(ch => ch === '.' ? '.' : (k++ < n ? `<b>${ch}</b>` : `<span style="opacity:.45">${ch}</span>`)).join(''); };
+        const same = na === nb;
+        out.innerHTML = `<p>Masque /${n} = <code>${ip.str(mk)}</code> : les <b>${n}</b> premiers bits (en gras) forment la partie réseau.</p>
+          <p><code>${hl(a)}</code> moi → réseau <b>${ip.str(na)}</b><br><code>${hl(b)}</code> lui → réseau <b>${ip.str(nb)}</b></p>
+          <p>${same ? '<span class="a-ok">Même réseau : je lui envoie directement, par le switch (après un ARP pour trouver sa MAC).</span>'
+            : '<span class="a-bad">Réseaux différents : il est ailleurs.</span> J\'envoie le paquet à ma <b>passerelle</b> (le routeur), qui saura sortir de ma rue.'}</p>`;
       }
-      async function run() {
-        ctx.reset();
-        const d = ip.parse(inp.value);
-        if (d === null) { out.textContent = 'Écris une adresse IPv4, par exemple 10.1.1.5.'; return; }
-        const st = [];
-        out.textContent = 'Le routeur compare la destination à chaque ligne : les premiers bits doivent être identiques au réseau, sur la longueur du masque.';
-        for (let i = 0; i < routes.length; i++) {
-          st[i] = 'scan'; table(st); await ctx.wait(450);
-          const r = routes[i];
-          st[i] = ((d & ip.mask(r.n)) >>> 0) === r.net ? 'hit' : 'miss'; table(st);
-        }
-        await ctx.wait(300);
-        let best = -1; routes.forEach((r, i) => { if (st[i] === 'hit' && (best < 0 || r.n > routes[best].n)) best = i; });
-        st[best] = 'win'; table(st);
-        const hits = routes.filter((r, i) => st[i] !== 'miss');
-        out.textContent = `${hits.length} ligne${hits.length > 1 ? 's' : ''} correspond${hits.length > 1 ? 'ent' : ''}. La plus précise est ${routes[best].r} (/${routes[best].n}) : le paquet pour ${ip.str(d)} part vers ${routes[best].via}.` + (routes[best].n === 0 ? ' Aucune route précise : c\'est la route par défaut qui sert.' : '');
-      }
-      go.addEventListener('click', run);
-      table([]); run();
+      [me, dst].forEach(e => e.addEventListener('input', draw)); m.addEventListener('change', draw); draw();
     }
   });
 
-  /* ===== Module 5 : NAT / PAT ===== */
-  define('nat', {
-    titre: 'Ta box qui partage une seule adresse publique (PAT)',
+  define('film-routeur', {
+    titre: 'Passer d\'un réseau à l\'autre par le routeur', tag: PAS,
     init(body, ctx) {
-      const pcs = [{ n: 'PC 1', ip: '192.168.1.10', p: 51000 }, { n: 'PC 2', ip: '192.168.1.11', p: 51000 }, { n: 'PC 3', ip: '192.168.1.12', p: 49152 }];
-      const PUB = '203.0.113.5', SRV = '142.250.201.14:443';
-      const nat = []; let nextPort = 1024;
-      const row = el('div', { class: 'a-row' });
-      const btns = pcs.map((p, i) => { const b = el('button', { class: 'a-btn', type: 'button' }, `${p.n} ouvre une page`); b.addEventListener('click', () => go(i)); row.appendChild(b); return b; });
-      const clr = el('button', { class: 'a-btn ghost', type: 'button' }, 'Vider la table');
-      row.appendChild(clr); body.appendChild(row);
-      const s = stage(body, 640, 250);
-      const tw = el('div', { style: 'overflow-x:auto' }); body.appendChild(tw);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      const P = [[60, 50], [60, 125], [60, 200]], R = [320, 125], S = [575, 125];
-      function base() {
-        s.innerHTML = '';
-        svg(s, 'rect', { x: 8, y: 14, width: 250, height: 226, rx: 10, class: 's-bg', stroke: 'var(--line)', 'stroke-dasharray': '5 4' });
-        svg(s, 'text', { x: 18, y: 32, class: 's-txt-m' }, 'Chez toi : adresses privées');
-        P.forEach(p => svg(s, 'line', { x1: p[0], y1: p[1], x2: R[0], y2: R[1], class: 's-wire' }));
-        svg(s, 'line', { x1: R[0], y1: R[1], x2: S[0], y2: S[1], class: 's-wire' });
-        svg(s, 'text', { x: 450, y: 112, 'text-anchor': 'middle', class: 's-txt-m' }, 'Internet');
-        pcs.forEach((p, i) => {
-          svg(s, 'rect', { x: P[i][0] - 46, y: P[i][1] - 17, width: 92, height: 34, rx: 6, class: 's-node' });
-          svg(s, 'text', { x: P[i][0], y: P[i][1] - 3, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, p.n);
-          svg(s, 'text', { x: P[i][0], y: P[i][1] + 11, 'text-anchor': 'middle', class: 's-mono', 'font-size': 9 }, p.ip);
-        });
-        svg(s, 'rect', { x: R[0] - 55, y: R[1] - 24, width: 110, height: 48, rx: 7, class: 's-node-acc' });
-        svg(s, 'text', { x: R[0], y: R[1] - 4, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 700 }, 'Box (NAT)');
-        svg(s, 'text', { x: R[0], y: R[1] + 12, 'text-anchor': 'middle', class: 's-mono', 'font-size': 9 }, PUB);
-        svg(s, 'rect', { x: S[0] - 52, y: S[1] - 20, width: 104, height: 40, rx: 6, class: 's-node' });
-        svg(s, 'text', { x: S[0], y: S[1] - 4, 'text-anchor': 'middle', class: 's-txt', 'font-weight': 600 }, 'Serveur web');
-        svg(s, 'text', { x: S[0], y: S[1] + 11, 'text-anchor': 'middle', class: 's-mono', 'font-size': 9 }, SRV);
-      }
-      function label(text) {
-        const g = svg(s, 'g');
-        const w = text.length * 6.6 + 14;
-        svg(g, 'rect', { x: -w / 2, y: -11, width: w, height: 22, rx: 4, class: 's-sig' });
-        svg(g, 'text', { x: 0, y: 4, 'text-anchor': 'middle', class: 's-mono', 'font-size': 10, style: 'fill:var(--surface)' }, text);
+      const Y = 110, PC = 60, SW = 175, R = 320, SRV = 570;
+      function label(s, ipS, ipD, macS, macD, changed) {
+        const g = svg(s, 'g', { 'data-lab': 1 });
+        svg(g, 'rect', { x: 150, y: 190, width: 340, height: 74, rx: 8, class: 's-node' });
+        txt(g, 160, 210, 'Paquet IP :', { anchor: 'start', bold: true });
+        txt(g, 250, 210, `de ${ipS} vers ${ipD}`, { anchor: 'start', cls: 's-mono' });
+        txt(g, 160, 238, 'Trame :', { anchor: 'start', bold: true });
+        const t = txt(g, 250, 238, `de MAC ${macS} vers MAC ${macD}`, { anchor: 'start', cls: 's-mono' });
+        if (changed) t.setAttribute('style', 'fill:var(--signal)');
+        txt(g, 320, 256, changed ? 'IP identiques, MAC changées' : '', { cls: 's-txt-m' });
         return g;
       }
-      async function move(text, a, b, ms) { const g = label(text); await ctx.tween(ms, t => g.setAttribute('transform', `translate(${a[0] + (b[0] - a[0]) * t},${a[1] + (b[1] - a[1]) * t - 26})`)); await ctx.wait(250); g.remove(); }
-      function renderTable(hl) {
-        tw.innerHTML = `<table class="a-table"><tr><th>Intérieur (privé)</th><th>Extérieur (public)</th></tr>${nat.map((e, i) => `<tr class="${i === hl ? 'hit' : ''}"><td>${e.in}</td><td>${e.out}</td></tr>`).join('') || '<tr><td colspan="2">(table de traduction vide)</td></tr>'}</table>`;
-      }
-      async function go(i) {
-        btns.forEach(b => b.disabled = true); base();
-        const p = pcs[i], inside = `${p.ip}:${p.p}`;
-        let idx = nat.findIndex(e => e.in === inside);
-        if (idx < 0) { nat.push({ in: inside, out: `${PUB}:${nextPort++}` }); idx = nat.length - 1; }
-        const e = nat[idx];
-        out.textContent = `${p.n} envoie depuis ${inside}. Cette adresse privée ne peut pas sortir telle quelle.`;
-        await move(`de ${inside}`, P[i], R, 800);
-        renderTable(idx);
-        out.textContent = `La box remplace l'expéditeur par ${e.out} et note la correspondance dans sa table.`;
-        await move(`de ${e.out}`, R, S, 800);
-        out.textContent = `Le serveur répond à ${e.out} : il ne voit que l'adresse publique de la box.`;
-        await move(`pour ${e.out}`, S, R, 800);
-        out.textContent = `La box lit sa table : ${e.out} correspond à ${inside}. Elle rend la réponse à ${p.n}.`;
-        await move(`pour ${inside}`, R, P[i], 800);
-        out.textContent = `Fait. ${nat.length > 1 ? 'Plusieurs PC partagent la même adresse publique ; seul le port les distingue : c\'est le PAT.' : 'Fais sortir un autre PC : il aura la même adresse publique, avec un autre port.'}`;
-        btns.forEach(b => b.disabled = false);
-      }
-      clr.addEventListener('click', () => { ctx.reset(); nat.length = 0; nextPort = 1024; base(); renderTable(); btns.forEach(b => b.disabled = false); out.textContent = 'Table vide.'; });
-      base(); renderTable(); out.textContent = 'Clique sur un PC. Remarque que PC 1 et PC 2 utilisent le même port 51000 : la box doit quand même les distinguer.';
-    }
-  });
-
-  /* ===== Module 6 : TCP pas à pas ===== */
-  define('tcp', {
-    titre: 'Poignée de main, numéros de séquence et renvoi',
-    init(body, ctx) {
-      let mode = 'TCP', lose = true;
-      const row = el('div', { class: 'a-row' });
-      const play = el('button', { class: 'a-btn', type: 'button' }, 'Lancer l\'échange');
-      const lb = el('label', {}, '<input type="checkbox" id="tcp-perte" checked> Perdre le 2e morceau');
-      row.append(seg(['TCP', 'UDP'], mode, v => { mode = v; seq.clear(); note(); }), lb, play);
-      body.appendChild(row);
-      lb.querySelector('input').addEventListener('change', e => { lose = e.target.checked; seq.clear(); note(); });
-      const seq = sequence(body, ctx, ['Client', 'Serveur'], { step: 40 });
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      function note() { out.textContent = mode === 'TCP' ? 'Le client envoie 400 octets en 4 morceaux de 100. Chaque accusé dit « j\'ai tout reçu jusqu\'à l\'octet n° … ».' : 'UDP : pas de poignée de main, pas de numéro, pas d\'accusé.'; }
-      function msgs() {
-        if (mode === 'UDP') return [
-          { from: 0, to: 1, label: 'datagramme 1' }, { from: 0, to: 1, label: 'datagramme 2', lost: lose }, { from: 0, to: 1, label: 'datagramme 3' }, { from: 0, to: 1, label: 'datagramme 4', note: lose ? 'le 2 ne reviendra jamais' : '' }
-        ];
-        const m = [
-          { from: 0, to: 1, label: 'SYN', sub: '« Tu m\'entends ? »' },
-          { from: 1, to: 0, label: 'SYN-ACK', sub: '« Oui, et toi ? »' },
-          { from: 0, to: 1, label: 'ACK', sub: '« Oui. » Connexion ouverte', },
-          { from: 0, to: 1, label: 'seq 1', sub: 'octets 1 à 100' },
-          { from: 0, to: 1, label: 'seq 101', sub: 'octets 101 à 200', lost: lose },
-          { from: 0, to: 1, label: 'seq 201', sub: 'octets 201 à 300' },
-          { from: 0, to: 1, label: 'seq 301', sub: 'octets 301 à 400' }
-        ];
-        if (lose) m.push({ from: 1, to: 0, label: 'ACK 101', sub: '« j\'ai jusqu\'à 100, j\'attends 101 »' },
-          { from: 0, to: 1, label: 'seq 101 (renvoi)', sub: 'retransmission', color: 'acc' },
-          { from: 1, to: 0, label: 'ACK 401', sub: '« j\'ai tout jusqu\'à 400 »' });
-        else m.push({ from: 1, to: 0, label: 'ACK 401', sub: '« j\'ai tout jusqu\'à 400 »' });
-        return m;
-      }
-      play.addEventListener('click', async () => {
-        ctx.reset(); seq.clear(); play.disabled = true; note();
-        await seq.play(msgs(), 220);
-        out.textContent = mode === 'TCP'
-          ? (lose ? 'Les morceaux 3 et 4 sont envoyés sans attendre (la fenêtre). Le serveur garde ce qu\'il a, réclame 101, et le client renvoie seulement ce morceau.' : 'Tout est arrivé : un seul accusé suffit pour les 4 morceaux.')
-          : (lose ? 'Le datagramme 2 est perdu et personne ne le sait. Pour la voix ou un jeu, c\'est acceptable ; pour un fichier, non.' : 'UDP va vite : rien à attendre, rien à confirmer.');
-        play.disabled = false;
+      const clearLab = s => s.querySelectorAll('[data-lab]').forEach(e => e.remove());
+      film(body, ctx, { voix: false,
+        w: 640, h: 280,
+        base(s) {
+          svg(s, 'rect', { x: 10, y: 30, width: 290, height: 140, rx: 10, class: 's-line', fill: 'none', 'stroke-dasharray': '5 4' });
+          svg(s, 'rect', { x: 340, y: 30, width: 290, height: 140, rx: 10, class: 's-line', fill: 'none', 'stroke-dasharray': '5 4' });
+          txt(s, 120, 50, 'Rue 192.168.1.0/24', { cls: 's-txt-m' }); txt(s, 520, 50, 'Rue 10.0.0.0/24', { cls: 's-txt-m' });
+          line(s, PC + 35, Y, SW - 30, Y); line(s, SW + 30, Y, R - 32, Y); line(s, R + 32, Y, SRV - 40, Y);
+          box(s, PC - 45, Y - 30, 90, 60, 'Ton PC\n192.168.1.25');
+          box(s, SW - 30, Y - 15, 60, 30, 'switch', { acc: true });
+          box(s, R - 32, Y - 30, 64, 60, 'Routeur', { acc: true });
+          txt(s, R - 40, Y + 46, '.1', { cls: 's-mono', anchor: 'end' }); txt(s, R + 40, Y + 46, '10.0.0.1', { cls: 's-mono', anchor: 'start' });
+          box(s, SRV - 40, Y - 30, 100, 60, 'Serveur\n10.0.0.80');
+        },
+        scenes: [
+          { dit: 'Ton PC, 192.168.1.25, veut envoyer un message au serveur 10.0.0.80.' },
+          { dit: 'Il regarde avec son masque : 10.0.0 n\'est pas sa rue. Le serveur est ailleurs. Il doit passer par sa passerelle : le routeur, 192.168.1.1.',
+            draw: async (s, c) => { const t = txt(s, PC + 10, Y - 44, 'pas ma rue → passerelle', { cls: 's-txt-m' }); await fade(c, t); } },
+          { dit: 'Il prépare un paquet, de 192.168.1.25 vers 10.0.0.80. Puis il le glisse dans une trame adressée à la MAC du routeur, trouvée par ARP.',
+            draw: async (s, c) => { clearLab(s); const g = label(s, '192.168.1.25', '10.0.0.80', 'PC', 'Routeur'); await fade(c, g); } },
+          { dit: 'La trame traverse le switch et arrive au routeur.',
+            draw: async (s, c) => { const g = token(s, 'paquet'); await move(c, g, [[PC + 40, Y - 20], [SW, Y - 24], [R - 36, Y - 40]], 700); g.remove(); } },
+          { dit: 'Le routeur ouvre la trame et lit l\'adresse IP de destination. Sa table de routage lui dit : le réseau 10.0.0.0 est sur mon autre port.',
+            draw: async (s, c) => { const t = txt(s, R, Y - 44, '10.0.0.80 → port de droite', { cls: 's-txt-m' }); await fade(c, t); } },
+          { dit: 'Il met le même paquet dans une nouvelle trame, avec de nouvelles adresses MAC : la sienne, et celle du serveur.',
+            draw: async (s, c) => { clearLab(s); const g = label(s, '192.168.1.25', '10.0.0.80', 'Routeur', 'Serveur', true); await fade(c, g);
+              const p = token(s, 'paquet'); await move(c, p, [[R + 36, Y - 40], [SRV - 44, Y - 40]], 900); p.remove(); } },
+          { dit: 'Le serveur reçoit le paquet. Retiens bien : les adresses IP n\'ont pas changé du début à la fin. Les adresses MAC, elles, changent à chaque rue traversée.' }
+        ]
       });
-      note();
     }
   });
 
-  /* ===== Module 7 : DHCP, DORA et le relais ===== */
-  define('dhcp', {
-    titre: 'DORA : comment un PC obtient son adresse',
+  define('arp', {
+    titre: 'ARP : « Qui a l\'adresse 192.168.1.1 ? »',
     init(body, ctx) {
-      let relais = 'local';
-      const row = el('div', { class: 'a-row' });
-      const play = el('button', { class: 'a-btn', type: 'button' }, 'Brancher le PC');
-      const holder = el('div');
-      row.append(seg([{ v: 'local', l: 'Serveur dans le même réseau' }, { v: 'sans', l: 'Serveur ailleurs, sans relais' }, { v: 'avec', l: 'Serveur ailleurs, avec relais' }], relais, v => { relais = v; build(); }), play);
-      body.append(row, holder);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      let seq;
-      function build() {
-        ctx.reset(); holder.innerHTML = '';
-        seq = sequence(holder, ctx, relais === 'local' ? ['PC (sans adresse)', 'Serveur DHCP'] : ['PC (sans adresse)', 'Routeur', 'Serveur DHCP 10.0.0.5'], { step: 44 });
-        out.textContent = relais === 'local' ? 'Le PC et le serveur sont dans le même réseau : le cri du PC arrive directement.'
-          : relais === 'sans' ? 'Le serveur est derrière un routeur, et personne n\'a configuré de relais.' : 'Le routeur a la commande ip helper-address 10.0.0.5 sur son interface côté PC.';
-      }
-      play.addEventListener('click', async () => {
-        build(); play.disabled = true;
-        const D = { label: 'Discover', sub: 'de 0.0.0.0 à 255.255.255.255 (broadcast)', bcast: true };
-        if (relais === 'local') {
-          await seq.play([
-            Object.assign({ from: 0, to: 1 }, D),
-            { from: 1, to: 0, label: 'Offer', sub: '« je te propose 192.168.10.11 »' },
-            { from: 0, to: 1, label: 'Request', sub: '« je la prends »', bcast: true },
-            { from: 1, to: 0, label: 'Acknowledge', sub: 'adresse, masque, passerelle, DNS, bail 7 jours' }
-          ], 300);
-          out.textContent = 'Discover, Offer, Request, Acknowledge : DORA. Le PC a maintenant une adresse et sait où sortir.';
-        } else if (relais === 'sans') {
-          await seq.play([Object.assign({ from: 0, to: 1 }, D, { note: 'le routeur ne laisse pas passer un broadcast' }), { from: 1, to: 2, label: '(rien)', lost: true }], 400);
-          out.textContent = 'Personne ne répond. Au bout d\'un moment, le PC se donne une adresse 169.254.x.x : c\'est le signe d\'une panne DHCP.';
-        } else {
-          await seq.play([
-            Object.assign({ from: 0, to: 1 }, D),
-            { from: 1, to: 2, label: 'Discover relayé', sub: 'envoyé directement à 10.0.0.5' },
-            { from: 2, to: 1, label: 'Offer', sub: '192.168.20.11' },
-            { from: 1, to: 0, label: 'Offer' },
-            { from: 0, to: 1, label: 'Request', bcast: true },
-            { from: 1, to: 2, label: 'Request relayé' },
-            { from: 2, to: 1, label: 'Acknowledge' },
-            { from: 1, to: 0, label: 'Acknowledge', sub: 'adresse, masque, passerelle, DNS' }
-          ], 220);
-          out.textContent = 'Le routeur transforme le cri en lettre adressée au serveur, puis rapporte la réponse. Le PC ne voit aucune différence.';
-        }
-        play.disabled = false;
-      });
-      build();
-    }
-  });
-
-  /* ===== Module 7 : résolution DNS ===== */
-  define('dns', {
-    titre: 'Ce qui se passe quand tu tapes www.orange.ci',
-    init(body, ctx) {
-      const row = el('div', { class: 'a-row' });
-      const first = el('button', { class: 'a-btn', type: 'button' }, 'Première visite');
-      const again = el('button', { class: 'a-btn ghost', type: 'button', disabled: true }, 'Deuxième visite (cache)');
-      row.append(first, again); body.appendChild(row);
-      const holder = el('div'); body.appendChild(holder);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      let seq;
-      function build() { ctx.reset(); holder.innerHTML = ''; seq = sequence(holder, ctx, ['Ton PC', 'Serveur DNS', 'Racine (.)', 'Serveurs .ci', 'orange.ci'], { step: 42 }); }
-      first.addEventListener('click', async () => {
-        build(); first.disabled = again.disabled = true;
-        out.textContent = 'Ton PC ne demande qu\'une fois, à son serveur DNS. C\'est ce serveur qui fait le tour des étages.';
+      const row = el('div', { class: 'a-row' }); const go = el('button', { class: 'a-btn', type: 'button' }, 'Lancer l\'ARP');
+      row.appendChild(go); body.appendChild(row);
+      const seq = sequence(body, ctx, ['Ton PC .25', 'Imprimante .30', 'Routeur .1']);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      go.addEventListener('click', async () => {
+        ctx.reset(); seq.clear(); go.disabled = true; out.textContent = '';
         await seq.play([
-          { from: 0, to: 1, label: 'www.orange.ci ?' },
-          { from: 1, to: 2, label: 'www.orange.ci ?' },
-          { from: 2, to: 1, label: 'demande aux serveurs .ci' },
-          { from: 1, to: 3, label: 'www.orange.ci ?' },
-          { from: 3, to: 1, label: 'demande aux serveurs d\'orange.ci' },
-          { from: 1, to: 4, label: 'www.orange.ci ?' },
-          { from: 4, to: 1, label: 'enregistrement A : l\'adresse IP' },
-          { from: 1, to: 0, label: 'voici l\'adresse IP', sub: 'gardée en mémoire pendant le TTL' }
-        ], 220);
-        out.textContent = '8 messages et 4 serveurs. Le serveur DNS garde la réponse en mémoire pendant la durée du TTL.';
-        first.disabled = false; again.disabled = false;
+          { from: 0, to: 1, label: 'Qui a 192.168.1.1 ?', sub: 'broadcast FF:FF:FF:FF:FF:FF', bcast: true },
+          { from: 0, to: 2, label: 'Qui a 192.168.1.1 ?', sub: 'tout le monde l\'entend', bcast: true },
+          { from: 1, to: 0, label: '(pas moi : je me tais)', lost: true },
+          { from: 2, to: 0, label: 'C\'est moi : 00:1E:58:AA:01:02', sub: 'réponse directe' }
+        ], 300);
+        out.innerHTML = 'Ton PC note dans sa table ARP : <code>192.168.1.1 → 00:1E:58:AA:01:02</code>. Il peut maintenant adresser ses trames au routeur. Tape <code>arp -a</code> pour voir la tienne.';
+        go.disabled = false;
       });
-      again.addEventListener('click', async () => {
-        build(); first.disabled = again.disabled = true;
-        await seq.play([{ from: 0, to: 1, label: 'www.orange.ci ?' }, { from: 1, to: 0, label: 'voici l\'adresse IP', sub: 'réponse tirée du cache' }], 220);
-        out.textContent = 'Deux messages au lieu de huit : la réponse était encore en mémoire. C\'est pour ça que ipconfig /flushdns aide quand une adresse a changé.';
-        first.disabled = false; again.disabled = false;
-      });
-      build(); out.textContent = 'Clique sur « Première visite ».';
     }
   });
 
-  /* ===== Module 9 : l'ACL lue de haut en bas ===== */
-  define('acl', {
-    titre: 'Tester l\'ACL INVITES-IN avec un paquet',
+  define('table-routage', {
+    titre: 'Le routeur choisit la ligne la plus précise',
+    init(body) {
+      const routes = [['192.168.1.0', 24, 'directement (port maison)'], ['10.20.0.0', 16, 'routeur voisin 172.16.0.2'], ['10.20.5.0', 24, 'routeur du site de Lyon'], ['0.0.0.0', 0, 'routeur de l\'opérateur (route par défaut)']];
+      const row = el('div', { class: 'a-row' });
+      const inp = el('input', { class: 'a-input', value: '10.20.5.9', 'aria-label': 'Adresse de destination', style: 'width:10em' });
+      row.append(el('label', {}, 'Destination du paquet :'), inp);
+      ['192.168.1.40', '10.20.7.1', '10.20.5.9', '8.8.8.8'].forEach(v => { const b = el('button', { class: 'a-btn ghost', type: 'button' }, v); b.addEventListener('click', () => { inp.value = v; draw(); }); row.appendChild(b); });
+      body.appendChild(row);
+      const wrap = el('div', {}); body.appendChild(wrap);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      function draw() {
+        const d = ip.parse(inp.value);
+        if (d == null) { out.innerHTML = '<span class="a-bad">Adresse invalide.</span>'; return; }
+        let best = -1;
+        const hits = routes.map(([n, m], i) => { const ok = ((d & ip.mask(m)) >>> 0) === ip.parse(n); if (ok && (best < 0 || m > routes[best][1])) best = i; return ok; });
+        wrap.innerHTML = `<table class="a-table"><tr><th>Réseau</th><th>Passer par</th><th>Correspond ?</th></tr>${routes.map(([n, m, v], i) =>
+          `<tr class="${i === best ? 'win' : hits[i] ? 'hit' : 'miss'}"><td><code>${n}/${m}</code></td><td>${v}</td><td>${hits[i] ? (i === best ? 'oui, la plus précise ✓' : 'oui') : 'non'}</td></tr>`).join('')}</table>`;
+        out.innerHTML = `Le paquet pour <code>${ip.str(d)}</code> part vers : <b>${routes[best][2]}</b>.`;
+      }
+      inp.addEventListener('input', draw); draw();
+    }
+  });
+
+  define('nat', {
+    titre: 'La box traduit les adresses privées (NAT)',
     init(body, ctx) {
+      const row = el('div', { class: 'a-row' }); const go = el('button', { class: 'a-btn', type: 'button' }, 'Ton PC ouvre un site');
+      const go2 = el('button', { class: 'a-btn ghost', type: 'button' }, 'Le téléphone aussi');
+      row.append(go, go2); body.appendChild(row);
+      const W = 640, H = 220, s = stage(body, W, H);
+      const tbl = el('div', {}); body.appendChild(tbl);
+      let entries = [];
+      function draw() {
+        s.innerHTML = '';
+        svg(s, 'rect', { x: 10, y: 20, width: 250, height: 180, rx: 10, class: 's-line', fill: 'none', 'stroke-dasharray': '5 4' });
+        txt(s, 135, 40, 'Maison (adresses privées)', { cls: 's-txt-m' });
+        box(s, 30, 60, 110, 44, 'PC\n192.168.1.25'); box(s, 30, 130, 110, 44, 'Téléphone\n192.168.1.31');
+        line(s, 140, 82, 300, 110); line(s, 140, 152, 300, 110);
+        box(s, 300, 85, 90, 50, 'Box\n81.53.10.7', { acc: true });
+        line(s, 390, 110, 510, 110);
+        box(s, 510, 85, 115, 50, 'Site web\n93.184.216.34');
+        tbl.innerHTML = `<table class="a-table"><tr><th>Carnet de la box : de l'intérieur…</th><th>…vers l'extérieur</th></tr>${entries.length ? entries.map(e => `<tr class="hit"><td><code>${e[0]}</code></td><td><code>${e[1]}</code></td></tr>`).join('') : '<tr><td colspan="2">vide</td></tr>'}</table>`;
+      }
+      async function send(from, src, pub) {
+        ctx.reset(); draw(); go.disabled = go2.disabled = true;
+        const p = token(s, 'de ' + src);
+        await move(ctx, p, [[from[0], from[1]], [345, 70]], 800); p.remove();
+        if (!entries.some(e => e[0] === src)) entries.push([src, pub]);
+        draw();
+        const q = token(s, 'de ' + pub);
+        await move(ctx, q, [[345, 70], [565, 70]], 900);
+        await ctx.wait(300); q.remove();
+        const r = token(s, 'pour ' + pub);
+        await move(ctx, r, [[565, 150], [345, 150]], 900); r.remove();
+        const r2 = token(s, 'pour ' + src);
+        await move(ctx, r2, [[345, 150], [from[0] - 40, from[1] + 22]], 800);
+        await ctx.wait(500); r2.remove();
+        go.disabled = go2.disabled = false;
+      }
+      go.addEventListener('click', () => send([150, 60], '192.168.1.25:51000', '81.53.10.7:51000'));
+      go2.addEventListener('click', () => send([150, 130], '192.168.1.31:51000', '81.53.10.7:51001'));
+      draw();
+      const n = el('p', { class: 'a-note' }, 'Le site ne voit que l\'adresse publique de la box. Quand deux appareils utilisent le même port, la box change aussi le numéro de port pour les distinguer dans son carnet.');
+      body.appendChild(n);
+    }
+  });
+
+  /* ======================= Chapitre 4 ======================= */
+  define('ports', {
+    titre: 'Le port désigne le bon programme',
+    init(body, ctx) {
+      const progs = [[443, 'Navigateur web\n(HTTPS)'], [25, 'Serveur de\ncourriel (SMTP)'], [53, 'Serveur DNS'], [22, 'SSH\n(administration)']];
+      const row = el('div', { class: 'a-row' });
+      row.appendChild(el('span', {}, 'Envoyer un message au port :'));
+      const W = 640, H = 240;
+      progs.concat([[8080, '']]).forEach(([p]) => { const b = el('button', { class: 'a-btn ghost', type: 'button' }, String(p)); b.addEventListener('click', () => send(p)); row.appendChild(b); });
+      body.appendChild(row);
+      const s = stage(body, W, H);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      const PX = i => 250 + i * 98;
+      function draw() {
+        s.innerHTML = '';
+        svg(s, 'rect', { x: 200, y: 20, width: 425, height: 205, rx: 12, class: 's-line', fill: 'none', 'stroke-dasharray': '5 4' });
+        txt(s, 412, 40, 'Serveur 10.0.40.20 (une seule adresse IP)', { cls: 's-txt-m' });
+        progs.forEach(([p, n], i) => { box(s, PX(i) - 44, 120, 88, 56, n); txt(s, PX(i), 106, 'port ' + p, { cls: 's-mono', bold: true }); line(s, PX(i), 176, PX(i), 200, 's-line', 1); });
+        line(s, 205, 200, 620, 200, 's-line', 1);
+        box(s, 20, 180, 110, 40, 'Ton PC', {}); line(s, 130, 200, 205, 200);
+      }
+      async function send(p) {
+        ctx.reset(); draw();
+        const i = progs.findIndex(x => x[0] === p);
+        const g = token(s, '→ :' + p);
+        if (i < 0) {
+          await move(ctx, g, [[130, 190], [400, 190]], 800); g.remove();
+          const x = token(s, 'refusé', { bad: true }); await move(ctx, x, [[400, 190], [130, 190]], 700);
+          out.innerHTML = '<span class="a-bad">Aucun programme n\'écoute sur le port 8080.</span> Le serveur répond « connexion refusée ». En dépannage, c\'est le signe que le service est arrêté ou sur un autre port.';
+          return;
+        }
+        await move(ctx, g, [[130, 190], [PX(i), 190], [PX(i), 180]], 600);
+        out.innerHTML = `<span class="a-ok">Livré au programme du port ${p}.</span> Même adresse IP pour tous : c'est le numéro de port qui fait le tri.`;
+      }
+      draw();
+    }
+  });
+
+  // vidéo en forme de diagramme de séquence : chaque scène ajoute une flèche
+  function seqFilm(body, ctx, lanes, items, titleNote) {
+    const W = 640, top = 70, step = 44;
+    const xs = lanes.map((_, i) => 80 + i * (W - 160) / (lanes.length - 1));
+    const H = top + items.filter(x => x.from != null).length * step + 30;
+    let row;
+    function arrow(s, c, it, r) {
+      const y = top + r * step;
+      const x1 = xs[it.from], x2 = xs[it.to], endX = it.lost ? x1 + (x2 - x1) * 0.55 : x2;
+      const l = svg(s, 'line', { x1, y1: y, x2: x1, y2: y, class: it.lost ? 's-bad-stroke' : (x2 > x1 ? 's-accent' : 's-sig-stroke'), 'stroke-width': 2.2 });
+      const t = txt(s, (x1 + x2) / 2, y - 6, it.label, { bold: true, opacity: 0 });
+      return c.tween(800, k => { l.setAttribute('x2', x1 + (endX - x1) * k); t.setAttribute('opacity', k); }).then(() => {
+        if (it.lost) { line(s, endX - 6, y - 6, endX + 6, y + 6, 's-bad-stroke', 2.5); line(s, endX - 6, y + 6, endX + 6, y - 6, 's-bad-stroke', 2.5); }
+        else { const dir = x2 > x1 ? -1 : 1; svg(s, 'path', { d: `M${x2},${y} l${dir * 9},-5 l0,10 z`, class: x2 > x1 ? '' : 's-sig', style: x2 > x1 ? 'fill:var(--accent)' : null }); }
+        if (it.note) txt(s, (x1 + x2) / 2, y + 15, it.note, { cls: 's-txt-m' });
+      });
+    }
+    film(body, ctx, { voix: false,
+      w: W, h: H,
+      base(s) {
+        row = 0;
+        lanes.forEach((n, i) => { box(s, xs[i] - 62, 14, 124, 30, n, { acc: true }); line(s, xs[i], 44, xs[i], H - 8, 's-line', 1.5).setAttribute('stroke-dasharray', '4 4'); });
+      },
+      scenes: (() => { let r = 0; return items.map(it => {
+        if (it.from == null) return { dit: it.dit };
+        const myRow = r++;
+        return { dit: it.dit, draw: (s, c) => arrow(s, c, it, myRow) };
+      }); })()
+    });
+  }
+
+  define('film-tcp', {
+    titre: 'TCP : poignée de main, accusés de réception et renvoi', tag: PAS,
+    init(body, ctx) {
+      seqFilm(body, ctx, ['Ton navigateur', 'Serveur web'], [
+        { dit: 'Ton navigateur veut récupérer une page sur le serveur web. Avec TCP, on vérifie d\'abord que l\'autre est prêt.' },
+        { from: 0, to: 1, label: 'SYN', note: '« on peut parler ? »', dit: 'Premier temps : le navigateur envoie SYN. Ça veut dire : on peut parler ?' },
+        { from: 1, to: 0, label: 'SYN-ACK', note: '« oui, et toi ? »', dit: 'Deuxième temps : le serveur répond SYN-ACK. Oui, et toi, tu m\'entends ?' },
+        { from: 0, to: 1, label: 'ACK', note: 'connexion ouverte', dit: 'Troisième temps : le navigateur confirme avec ACK. La connexion est ouverte.' },
+        { from: 1, to: 0, label: 'segment 1', dit: 'Le serveur découpe la page en segments numérotés. Il envoie le segment 1.' },
+        { from: 0, to: 1, label: 'ACK 1', note: '« bien reçu le 1 »', dit: 'Le navigateur accuse réception : bien reçu le 1.' },
+        { from: 1, to: 0, label: 'segment 2', lost: true, dit: 'Le segment 2 part… et se perd en route, dans un routeur trop chargé.' },
+        { from: 1, to: 0, label: 'segment 3', dit: 'Le segment 3 arrive. Le navigateur le garde de côté, car il lui manque le 2.' },
+        { from: 0, to: 1, label: 'ACK 1 (toujours)', note: '« il me manque le 2 »', dit: 'Il redit : j\'ai tout jusqu\'au 1. Le serveur comprend qu\'il manque le 2.' },
+        { from: 1, to: 0, label: 'segment 2 (renvoyé)', dit: 'Le serveur renvoie le segment 2.' },
+        { from: 0, to: 1, label: 'ACK 3', note: 'tout reçu, dans l\'ordre', dit: 'Le navigateur a maintenant 1, 2 et 3. Il les remet dans l\'ordre et confirme. Rien ne s\'est perdu : c\'est la force de TCP.' }
+      ]);
+    }
+  });
+
+  /* ======================= Chapitre 5 ======================= */
+  define('dhcp', {
+    titre: 'DHCP en quatre messages : D-O-R-A',
+    init(body, ctx) {
+      const row = el('div', { class: 'a-row' }); const go = el('button', { class: 'a-btn', type: 'button' }, 'Brancher le PC');
+      row.appendChild(go); body.appendChild(row);
+      const seq = sequence(body, ctx, ['Nouveau PC (sans adresse)', 'Serveur DHCP']);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      go.addEventListener('click', async () => {
+        ctx.reset(); seq.clear(); go.disabled = true; out.textContent = '';
+        await seq.play([
+          { from: 0, to: 1, label: 'Discover', sub: '« y a-t-il un serveur DHCP ? » (broadcast)', bcast: true },
+          { from: 1, to: 0, label: 'Offer', sub: '« je te propose 192.168.1.42 »' },
+          { from: 0, to: 1, label: 'Request', sub: '« je la prends » (broadcast)', bcast: true },
+          { from: 1, to: 0, label: 'Ack', sub: 'IP .42, masque /24, passerelle .1, DNS .1, bail 24 h' }
+        ], 400);
+        out.innerHTML = '<span class="a-ok">Le PC est configuré.</span> Il connaît son adresse, son masque, sa passerelle et son serveur DNS, pour la durée du bail.';
+        go.disabled = false;
+      });
+    }
+  });
+
+  define('dns', {
+    titre: 'Le DNS cherche l\'adresse de www.wikipedia.org',
+    init(body, ctx) {
+      let cache = false;
+      const row = el('div', { class: 'a-row' }); const go = el('button', { class: 'a-btn', type: 'button' }, 'Demander l\'adresse');
+      row.appendChild(go); body.appendChild(row);
+      const seq = sequence(body, ctx, ['Ton PC', 'Ton DNS', 'Racine', '.org', 'wikipedia.org'], { step: 40 });
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      go.addEventListener('click', async () => {
+        ctx.reset(); seq.clear(); go.disabled = true; out.textContent = '';
+        if (!cache) {
+          await seq.play([
+            { from: 0, to: 1, label: 'www.wikipedia.org ?' },
+            { from: 1, to: 2, label: 'www.wikipedia.org ?' },
+            { from: 2, to: 1, label: 'demande à .org' },
+            { from: 1, to: 3, label: 'www.wikipedia.org ?' },
+            { from: 3, to: 1, label: 'demande à wikipedia.org' },
+            { from: 1, to: 4, label: 'www.wikipedia.org ?' },
+            { from: 4, to: 1, label: '185.15.58.224' },
+            { from: 1, to: 0, label: '185.15.58.224', note: 'mis en cache' }
+          ], 200);
+          cache = true;
+          out.innerHTML = 'Ton serveur DNS a fait le tour des étages pour toi, puis il a gardé la réponse. Clique à nouveau pour voir la différence.';
+          go.textContent = 'Redemander (réponse en cache)';
+        } else {
+          await seq.play([{ from: 0, to: 1, label: 'www.wikipedia.org ?' }, { from: 1, to: 0, label: '185.15.58.224', note: 'depuis le cache' }], 200);
+          out.innerHTML = '<span class="a-ok">Réponse immédiate</span>, sortie du cache : plus besoin de faire le tour. (Adresse donnée pour l\'exemple.)';
+          cache = false; go.textContent = 'Demander l\'adresse';
+        }
+        go.disabled = false;
+      });
+    }
+  });
+
+  define('film-web', {
+    titre: 'Tout le cours en une seconde : tu tapes une adresse web', tag: PAS,
+    init(body, ctx) {
+      seqFilm(body, ctx, ['Ton PC', 'Serveur DNS', 'Serveur web'], [
+        { dit: 'Tu tapes www.exemple.fr et tu appuies sur Entrée. Ton PC a déjà reçu, par DHCP, son adresse, son masque, sa passerelle et son serveur DNS.' },
+        { from: 0, to: 1, label: 'www.exemple.fr ?', note: 'UDP 53', dit: 'Le navigateur ne connaît que le nom. Il demande au serveur DNS l\'adresse IP qui correspond.' },
+        { from: 1, to: 0, label: '93.184.215.14', dit: 'Le DNS répond avec l\'adresse IP du serveur web.' },
+        { dit: 'Cette adresse n\'est pas dans la rue du PC : le paquet ira à la passerelle, dont la MAC est trouvée par ARP. Puis la box fera la traduction d\'adresse, et les routeurs d\'Internet feront le reste.' },
+        { from: 0, to: 2, label: 'SYN', note: 'TCP 443', dit: 'Le navigateur ouvre une connexion TCP vers le port 443 : SYN.' },
+        { from: 2, to: 0, label: 'SYN-ACK', dit: 'Le serveur répond SYN-ACK.' },
+        { from: 0, to: 2, label: 'ACK', dit: 'Et le navigateur confirme : ACK. La poignée de main est faite.' },
+        { from: 0, to: 2, label: 'Bonjour TLS', note: 'chiffrement', dit: 'Le navigateur et le serveur mettent en place le chiffrement, et le serveur prouve son identité avec son certificat : c\'est le S de HTTPS.' },
+        { from: 0, to: 2, label: 'GET /', note: 'requête HTTP', dit: 'Le navigateur envoie sa requête : donne-moi la page d\'accueil.' },
+        { from: 2, to: 0, label: '200 OK + la page', dit: 'Le serveur répond 200, c\'est bon, avec le contenu de la page.' },
+        { dit: 'Chaque morceau a voyagé en bits, en signal, par le switch, la box et les routeurs. Ton navigateur affiche la page. Tout cela a pris moins d\'une demi-seconde.' }
+      ]);
+    }
+  });
+
+  /* ======================= Chapitre 6 ======================= */
+  define('film-chiffrement', {
+    titre: 'Le chiffrement : l\'intrus ne voit que du charabia', tag: PAS,
+    init(body, ctx) {
+      const Y = 120, A = 70, B = 570, I = 320;
+      film(body, ctx, { voix: false,
+        w: 640, h: 270,
+        base(s) {
+          line(s, A + 45, Y, B - 45, Y);
+          box(s, A - 45, Y - 28, 90, 56, 'Ton PC');
+          box(s, B - 45, Y - 28, 90, 56, 'Banque');
+          box(s, I - 40, 195, 80, 40, 'Intrus', {});
+          svg(s, 'line', { x1: I, y1: 195, x2: I, y2: Y + 4, class: 's-bad-stroke', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+        },
+        scenes: [
+          { dit: 'Ton PC envoie ton mot de passe à ta banque. Sur le chemin, un intrus écoute, par exemple sur un Wi-Fi public.' },
+          { dit: 'Sans chiffrement, l\'intrus lit tout, en clair.',
+            draw: async (s, c) => { const g = token(s, 'motdepasse123'); await move(c, g, [[A + 40, Y - 22], [I, Y - 22]], 800);
+              const t = txt(s, I + 50, 214, 'je lis : motdepasse123', { anchor: 'start', cls: 's-txt' }); t.setAttribute('style', 'fill:var(--bad)'); await fade(c, t);
+              await move(c, g, [[I, Y - 22], [B - 40, Y - 22]], 700); g.remove(); await c.wait(500); t.remove(); } },
+          { dit: 'Avec HTTPS, la banque envoie d\'abord son cadenas ouvert, sa clé publique, avec un certificat qui prouve que c\'est bien elle.',
+            draw: async (s, c) => { const g = token(s, '🔓 cadenas + certificat'); await move(c, g, [[B - 40, Y + 22], [A + 40, Y + 22]], 1100); g.remove();
+              const t = txt(s, A, Y + 50, 'certificat vérifié ✓', { cls: 's-txt-m' }); await fade(c, t); } },
+          { dit: 'Ton PC fabrique une clé secrète toute neuve, l\'enferme avec ce cadenas, et l\'envoie. Seule la banque, qui a la clé privée, peut ouvrir.',
+            draw: async (s, c) => { const g = token(s, '🔒 clé secrète'); await move(c, g, [[A + 40, Y - 22], [B - 40, Y - 22]], 1100); g.remove();
+              const t1 = txt(s, A, Y - 40, '🔑 clé partagée', { cls: 's-txt-m' }), t2 = txt(s, B, Y - 40, '🔑 clé partagée', { cls: 's-txt-m' }); await Promise.all([fade(c, t1), fade(c, t2)]); } },
+          { dit: 'Maintenant, tout ce qui passe est brouillé avec cette clé partagée. L\'intrus ne voit que du charabia.',
+            draw: async (s, c) => { const g = token(s, 'x9#Qv!2kL@p'); await move(c, g, [[A + 40, Y - 2], [I, Y - 2]], 800);
+              const t = txt(s, I + 50, 214, 'je lis : x9#Qv!2kL@p ???', { anchor: 'start', cls: 's-txt-m' }); await fade(c, t);
+              await move(c, g, [[I, Y - 2], [B - 40, Y - 2]], 700); g.remove();
+              const r = txt(s, B, Y + 50, 'déchiffré : motdepasse123', { cls: 's-txt-m' }); await fade(c, r); } },
+          { dit: 'Retiens : le cadenas et le certificat servent à s\'échanger la clé en secret, et à être sûr de parler au bon serveur. Ensuite, la clé partagée chiffre toute la conversation.' }
+        ]
+      });
+    }
+  });
+
+  define('pare-feu', {
+    titre: 'Le pare-feu lit ses règles de haut en bas',
+    init(body) {
       const rules = [
-        { t: 'deny ip 192.168.20.0 0.0.0.255 10.0.0.0 0.0.0.255', a: 'deny', p: 'ip', s: ['192.168.20.0', '0.0.0.255'], d: ['10.0.0.0', '0.0.0.255'] },
-        { t: 'permit tcp 192.168.20.0 0.0.0.255 any eq 80', a: 'permit', p: 'tcp', s: ['192.168.20.0', '0.0.0.255'], d: 'any', port: 80 },
-        { t: 'permit tcp 192.168.20.0 0.0.0.255 any eq 443', a: 'permit', p: 'tcp', s: ['192.168.20.0', '0.0.0.255'], d: 'any', port: 443 },
-        { t: 'permit udp 192.168.20.0 0.0.0.255 any eq 53', a: 'permit', p: 'udp', s: ['192.168.20.0', '0.0.0.255'], d: 'any', port: 53 },
-        { t: 'deny ip any any log', a: 'deny', p: 'ip', s: 'any', d: 'any' }
+        { src: 'Internet', dst: 'Serveur web', port: 'TCP 443', act: 'Autoriser' },
+        { src: 'Interne', dst: 'Internet', port: 'TCP 80, 443', act: 'Autoriser' },
+        { src: 'Interne', dst: 'Internet', port: 'UDP 53', act: 'Autoriser' },
+        { src: 'Tout', dst: 'Tout', port: 'Tout', act: 'Bloquer' }
       ];
-      const presets = [
-        { l: 'Invité → site web (443)', s: '192.168.20.34', d: '142.250.201.14', p: 'tcp', port: 443 },
-        { l: 'Invité → serveur interne', s: '192.168.20.34', d: '10.0.0.5', p: 'tcp', port: 443 },
-        { l: 'Invité → DNS (53/udp)', s: '192.168.20.34', d: '8.8.8.8', p: 'udp', port: 53 },
-        { l: 'Invité → SSH (22)', s: '192.168.20.34', d: '41.66.20.7', p: 'tcp', port: 22 },
-        { l: 'PC compta → web', s: '192.168.10.8', d: '142.250.201.14', p: 'tcp', port: 443 }
+      const tests = [
+        ['Un internaute ouvre le site (Internet → serveur web, TCP 443)', 'Internet', 'Serveur web', 'TCP 443'],
+        ['Un pirate tente le bureau à distance (Internet → serveur web, TCP 3389)', 'Internet', 'Serveur web', 'TCP 3389'],
+        ['Un salarié va sur un site (Interne → Internet, TCP 443)', 'Interne', 'Internet', 'TCP 443'],
+        ['Un salarié fait une requête DNS (Interne → Internet, UDP 53)', 'Interne', 'Internet', 'UDP 53'],
+        ['Un PC infecté contacte un serveur pirate (Interne → Internet, TCP 6667)', 'Interne', 'Internet', 'TCP 6667']
       ];
       const row = el('div', { class: 'a-row' });
-      const f = {
-        s: el('input', { class: 'a-input', id: 'acl-s', size: 13, 'aria-label': 'Source' }),
-        d: el('input', { class: 'a-input', id: 'acl-d', size: 13, 'aria-label': 'Destination' }),
-        p: el('select', { class: 'a-input', id: 'acl-p', 'aria-label': 'Protocole' }, '<option>tcp</option><option>udp</option>'),
-        port: el('input', { class: 'a-input', id: 'acl-port', type: 'number', min: 1, max: 65535, style: 'width:6rem', 'aria-label': 'Port' })
+      const sel = el('select', { class: 'a-input', 'aria-label': 'Paquet à tester', style: 'max-width:100%' });
+      tests.forEach((t, i) => sel.appendChild(el('option', { value: i }, t[0])));
+      row.appendChild(sel); body.appendChild(row);
+      const wrap = el('div', {}); body.appendChild(wrap);
+      const out = el('p', { class: 'a-out' }); body.appendChild(out);
+      const match = (r, t) => (r.src === 'Tout' || r.src === t[1]) && (r.dst === 'Tout' || r.dst === t[2]) &&
+        (r.port === 'Tout' || r.port === t[3] || (r.port === 'TCP 80, 443' && (t[3] === 'TCP 80' || t[3] === 'TCP 443')));
+      function draw() {
+        const t = tests[sel.value];
+        const k = rules.findIndex(r => match(r, t));
+        wrap.innerHTML = `<table class="a-table"><tr><th>N°</th><th>Source</th><th>Destination</th><th>Port</th><th>Action</th></tr>${rules.map((r, i) =>
+          `<tr class="${i === k ? 'win' : i < k ? 'miss' : ''}"><td>${i + 1}</td><td>${r.src}</td><td>${r.dst}</td><td>${r.port}</td><td>${r.act}</td></tr>`).join('')}</table>`;
+        const ok = rules[k].act === 'Autoriser';
+        out.innerHTML = `Règles 1 à ${k} lues, la règle <b>${k + 1}</b> correspond → ${ok ? '<span class="a-ok">paquet autorisé</span>' : '<span class="a-bad">paquet bloqué</span>'}.${!ok && k === rules.length - 1 ? ' C\'est la règle finale « tout ce qui n\'est pas autorisé est interdit » qui a joué.' : ''}`;
+      }
+      sel.addEventListener('change', draw); draw();
+    }
+  });
+
+  /* ======================= Chapitre 7 ======================= */
+  define('sous-reseaux', {
+    titre: 'Calculateur de sous-réseau',
+    init(body) {
+      const row = el('div', { class: 'a-row' });
+      const inp = el('input', { class: 'a-input', value: '192.168.10.70', 'aria-label': 'Adresse IP', style: 'width:10em' });
+      const m = el('select', { class: 'a-input', 'aria-label': 'Masque' });
+      for (let n = 16; n <= 30; n++) m.appendChild(el('option', { value: n }, '/' + n));
+      m.value = 26;
+      row.append(el('label', {}, 'Adresse :'), inp, m); body.appendChild(row);
+      const out = el('div', {}); body.appendChild(out);
+      function draw() {
+        const a = ip.parse(inp.value), n = +m.value;
+        if (a == null) { out.innerHTML = '<p class="a-bad">Adresse invalide.</p>'; return; }
+        const hostBits = 32 - n, size = 2 ** hostBits, mk = ip.mask(n), net = (a & mk) >>> 0, bc = (net + size - 1) >>> 0;
+        out.innerHTML = `<p class="a-note">Étape 1 : 32 − ${n} = <b>${hostBits}</b> bits pour les machines. Étape 2 : 2<sup>${hostBits}</sup> = <b>${size.toLocaleString('fr-FR')}</b> adresses. Étape 3 : ${size.toLocaleString('fr-FR')} − 2 = <b>${(size - 2).toLocaleString('fr-FR')}</b> machines.</p>
+        <table class="a-table">
+          <tr><th>Masque</th><td><code>/${n}</code> = <code>${ip.str(mk)}</code></td></tr>
+          <tr><th>Adresse du réseau</th><td><code>${ip.str(net)}</code></td></tr>
+          <tr><th>Première machine</th><td><code>${ip.str(net + 1)}</code> (souvent la passerelle)</td></tr>
+          <tr><th>Dernière machine</th><td><code>${ip.str(bc - 1)}</code></td></tr>
+          <tr><th>Broadcast</th><td><code>${ip.str(bc)}</code></td></tr>
+          <tr><th>Bloc suivant</th><td><code>${ip.str((bc + 1) >>> 0)}/${n}</code></td></tr>
+        </table>`;
+      }
+      inp.addEventListener('input', draw); m.addEventListener('change', draw); draw();
+    }
+  });
+
+  /* ======================= Chapitre 10 ======================= */
+  define('diagnostic', {
+    titre: 'Arbre de diagnostic : « Je n\'ai pas Internet »',
+    init(body) {
+      const T = {
+        start: { q: 'Combien de personnes sont touchées ?', a: [['Seulement cet utilisateur', 'lien'], ['Plusieurs personnes, ou tout un étage', 'general']] },
+        general: { fin: true, t: 'Panne commune : ne regarde pas les PC un par un. Va au point commun : le switch de l\'étage (allumé ? voyants ? lien vers le cœur ?), puis le pare-feu et le lien Internet (voyants de la box, page de l\'opérateur). Demande ce qui a changé juste avant. Préviens ton responsable : priorité haute.' },
+        lien: { q: 'Test 1 : le voyant de la carte réseau est-il allumé (ou le Wi-Fi connecté au bon réseau) ?', a: [['Oui', 'ip'], ['Non', 'phys']] },
+        phys: { fin: true, t: 'Couche 1-2. Vérifie le cordon (change-le), la prise murale, le brassage dans la baie, l\'état du port du switch (show interfaces status : désactivé ? err-disabled ?). En Wi-Fi : mode avion, Wi-Fi désactivé, mauvais SSID, mot de passe changé.' },
+        ip: { q: 'Test 2 : ipconfig. Quelle adresse a le poste ?', a: [['Une adresse normale de la bonne plage', 'gw'], ['169.254.x.x', 'apipa'], ['Une adresse d\'une autre plage', 'vlan']] },
+        apipa: { fin: true, t: 'Le DHCP n\'a pas répondu (chapitre 10.4). Les voisins ont-ils une adresse ? Si non : serveur DHCP, switch ou relais DHCP. Si oui : câble, port dans le mauvais VLAN, ou plage DHCP pleine. Après réparation : ipconfig /release puis /renew.' },
+        vlan: { fin: true, t: 'Le poste est dans le mauvais réseau : son port de switch est dans le mauvais VLAN, ou il a une adresse fixe saisie à la main. Corrige le VLAN du port (chapitre 9.5) ou remets la carte en DHCP.' },
+        gw: { q: 'Test 3 : ping vers la passerelle (ligne « Passerelle par défaut » d\'ipconfig). Réponse ?', a: [['Oui', 'inet'], ['Non', 'nogw']] },
+        nogw: { fin: true, t: 'Le réseau local ne mène pas à la passerelle : mauvais VLAN, problème de switch, ou passerelle en panne. Vérifie si les voisins la joignent. Vérifie aussi un éventuel conflit d\'adresses (chapitre 10.8).' },
+        inet: { q: 'Test 4 : ping 8.8.8.8 (une adresse d\'Internet). Réponse ?', a: [['Oui', 'dns'], ['Non', 'noinet']] },
+        noinet: { fin: true, t: 'La sortie vers Internet est coupée après la passerelle. tracert 8.8.8.8 montre où ça s\'arrête : pare-feu, box, ou lien opérateur. Si d\'autres postes sortent bien, cherche une règle de pare-feu qui vise ce poste ou son réseau.' },
+        dns: { q: 'Test 5 : nslookup google.fr. Réponse ?', a: [['Oui, une adresse', 'app'], ['Non (délai dépassé, serveur introuvable)', 'nodns']] },
+        nodns: { fin: true, t: 'Panne DNS : Internet marche par adresse, mais pas par nom. Vérifie le serveur DNS du poste (ipconfig /all), s\'il répond, si le service DNS tourne, et que le port 53 n\'est pas bloqué. ipconfig /flushdns vide le cache du poste.' },
+        app: { fin: true, t: 'Les couches 1 à 3 et le DNS fonctionnent : la panne est plus haut. Teste le service (Test-NetConnection site -Port 443), regarde le message d\'erreur du navigateur (certificat, proxy, 403, 500), essaie un autre navigateur, et vérifie si le site marche depuis un autre réseau (4G).' }
       };
-      const go = el('button', { class: 'a-btn', type: 'button' }, 'Présenter au gardien');
-      row.append(el('span', { class: 'a-note' }, 'Paquet :'), f.s, el('span', { class: 'a-note' }, '→'), f.d, f.p, f.port, go);
-      const r2 = el('div', { class: 'a-row' });
-      presets.forEach(x => { const b = el('button', { type: 'button', class: 'a-btn ghost' }, x.l); b.addEventListener('click', () => { set(x); run(); }); r2.appendChild(b); });
-      body.append(r2, row);
-      const tw = el('div', { style: 'overflow-x:auto' }); body.appendChild(tw);
-      const out = el('p', { class: 'a-note' }); body.appendChild(out);
-      function set(x) { f.s.value = x.s; f.d.value = x.d; f.p.value = x.p; f.port.value = x.port; }
-      function m(addr, spec) {
-        if (spec === 'any') return true;
-        const a = ip.parse(addr), n = ip.parse(spec[0]), w = ip.parse(spec[1]);
-        return ((a & ~w) >>> 0) === ((n & ~w) >>> 0);
-      }
-      function match(r, pk) {
-        if (r.p !== 'ip' && r.p !== pk.p) return false;
-        if (!m(pk.s, r.s) || !m(pk.d, r.d)) return false;
-        if (r.port && r.port !== pk.port) return false;
-        return true;
-      }
-      function render(st) {
-        tw.innerHTML = `<table class="a-table"><tr><th>#</th><th>Règle (ordre de lecture)</th><th>Résultat</th></tr>${rules.map((r, i) => `<tr class="${st[i] || ''}"><td>${i + 1}</td><td>${r.t}</td><td>${st[i] === 'win' ? (r.a === 'permit' ? 'correspond → passe' : 'correspond → refusé') : st[i] === 'miss' ? 'ne correspond pas' : ''}</td></tr>`).join('')}</table>`;
-      }
-      async function run() {
-        ctx.reset();
-        const pk = { s: f.s.value.trim(), d: f.d.value.trim(), p: f.p.value, port: +f.port.value };
-        if (ip.parse(pk.s) === null || ip.parse(pk.d) === null) { out.textContent = 'Écris des adresses IPv4 valides pour la source et la destination.'; return; }
-        const st = [];
-        for (let i = 0; i < rules.length; i++) {
-          st[i] = 'scan'; render(st); await ctx.wait(420);
-          if (match(rules[i], pk)) {
-            st[i] = 'win'; render(st);
-            const r = rules[i];
-            out.innerHTML = r.a === 'permit'
-              ? `<span class="a-ok">Le paquet passe</span> grâce à la règle ${i + 1}. Les règles suivantes ne sont même pas lues.`
-              : `<span class="a-bad">Le paquet est refusé</span> par la règle ${i + 1}.${i === rules.length - 1 ? ' C\'est la dernière ligne : tout ce qui n\'a pas été autorisé avant est bloqué.' : ' La lecture s\'arrête là.'}`;
-            return;
-          }
-          st[i] = 'miss'; render(st);
+      const path = el('ol', { class: 'a-note', style: 'margin:0 0 8px 1.2em' }); body.appendChild(path);
+      const card = el('div', { class: 'a-panel' }); body.appendChild(card);
+      const hist = [];
+      function show(k) {
+        const n = T[k];
+        path.innerHTML = hist.map(h => `<li>${h}</li>`).join('');
+        if (n.fin) {
+          card.innerHTML = `<h4>Où chercher</h4><p>${n.t}</p>`;
+        } else {
+          card.innerHTML = `<h4>${n.q}</h4>`;
+          const r = el('div', { class: 'a-row' });
+          n.a.forEach(([lab, nx]) => { const b = el('button', { class: 'a-btn', type: 'button' }, lab); b.addEventListener('click', () => { hist.push(`${n.q} → <b>${lab}</b>`); show(nx); }); r.appendChild(b); });
+          card.appendChild(r);
+        }
+        if (hist.length) {
+          const again = el('button', { class: 'a-btn ghost', type: 'button' }, 'Recommencer');
+          again.addEventListener('click', () => { hist.length = 0; show('start'); });
+          card.appendChild(again);
         }
       }
-      go.addEventListener('click', run);
-      set(presets[0]); render([]);
-      out.textContent = 'Choisis un paquet, puis regarde le gardien lire les règles de haut en bas.';
-    }
-  });
-
-  /* ===== Module 11 : trouver la panne en coupant le chemin en deux ===== */
-  define('panne', {
-    titre: 'Trouve la panne avec le moins de ping possible',
-    init(body) {
-      const hops = [
-        { n: 'Ton PC', a: '127.0.0.1' }, { n: 'Passerelle', a: '192.168.1.1' }, { n: 'Routeur 2', a: '10.1.0.1' },
-        { n: 'Routeur 3', a: '10.2.0.1' }, { n: 'Routeur 4', a: '10.3.0.1' }, { n: 'Routeur 5', a: '10.4.0.1' }, { n: 'Serveur', a: '172.16.5.20' }
-      ];
-      let fault, tries, res, found;
-      const row = el('div', { class: 'a-row' });
-      const nouv = el('button', { class: 'a-btn ghost', type: 'button' }, 'Nouvelle panne');
-      const trace = el('button', { class: 'a-btn ghost', type: 'button' }, 'Montrer le traceroute');
-      row.append(nouv, trace); body.appendChild(row);
-      const chain = el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:stretch' }); body.appendChild(chain);
-      const out = el('div', { class: 'a-out' }); body.appendChild(out);
-      function newFault() { fault = 1 + Math.floor(Math.random() * (hops.length - 1)); tries = 0; res = {}; found = false; render(); out.textContent = 'Le serveur ne répond pas. Clique sur un équipement pour lui envoyer un ping. Astuce : commence par le milieu.'; }
-      function render() {
-        chain.innerHTML = '';
-        hops.forEach((h, i) => {
-          if (i) chain.appendChild(el('span', { 'aria-hidden': 'true', style: `align-self:center;color:${found && i === fault ? 'var(--bad)' : 'var(--muted)'};font-weight:700` }, found && i === fault ? '✕' : '—'));
-          const r = res[i];
-          const b = el('button', { type: 'button', class: 'a-btn ghost', style: `display:grid;gap:2px;text-align:left;padding:6px 8px;${r === true ? 'border-color:var(--ok);color:var(--ok)' : r === false ? 'border-color:var(--bad);color:var(--bad)' : ''}` },
-            `<span>${h.n}</span><span style="font-family:var(--font-mono);font-size:.72rem;font-weight:400">${h.a}</span><span style="font-size:.72rem">${r === true ? 'répond ✓' : r === false ? 'ne répond pas ✕' : 'ping ?'}</span>`);
-          b.addEventListener('click', () => ping(i));
-          chain.appendChild(b);
-        });
-      }
-      function ping(i) {
-        if (found || res[i] !== undefined) return;
-        tries++; res[i] = i < fault; render();
-        const lastOk = Math.max(...Object.keys(res).filter(k => res[k]).map(Number), -1);
-        const firstKo = Math.min(...Object.keys(res).filter(k => !res[k]).map(Number), 99);
-        if (firstKo === lastOk + 1) {
-          found = true; render();
-          out.textContent = `Trouvé en ${tries} ping${tries > 1 ? 's' : ''} : la panne est entre ${hops[lastOk].n} (${hops[lastOk].a}) et ${hops[firstKo].n} (${hops[firstKo].a}).\nEn coupant le chemin en deux à chaque fois, 3 ou 4 pings suffisent toujours ici. Au hasard, il en faut souvent plus.`;
-        } else out.textContent = `ping ${hops[i].a} : ${res[i] ? 'Réponse reçue. La panne est plus loin.' : 'Délai d\'attente dépassé. La panne est avant.'}  (${tries} ping${tries > 1 ? 's' : ''})`;
-      }
-      trace.addEventListener('click', () => {
-        const lines = hops.slice(1).map((h, k) => { const i = k + 1; return i < fault ? `${String(i).padStart(2)}    ${2 + i * 3} ms   ${h.a}` : `${String(i).padStart(2)}     *       Délai d'attente de la demande dépassé.`; });
-        out.textContent = `tracert ${hops[hops.length - 1].a}\n` + lines.join('\n') + `\n\nLa dernière ligne qui répond est ${fault > 1 ? hops[fault - 1].a : '(aucune)'} : ça s'arrête juste après.`;
-      });
-      nouv.addEventListener('click', newFault);
-      newFault();
+      show('start');
     }
   });
 })();
