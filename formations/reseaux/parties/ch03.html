@@ -51,7 +51,7 @@
 <li>son <strong>masque</strong> (ex. <code>/24</code>) ;</li>
 <li>sa <strong>passerelle</strong> (ex. <code>192.168.1.1</code>, la box).</li>
 </ol>
-<p>Le message vers un autre réseau est mis dans une enveloppe IP, qu'on appelle un <strong>paquet</strong>. Le paquet porte l'adresse IP de l'expéditeur et celle du destinataire final. Puis ce paquet est lui-même glissé dans une trame (chapitre 2), adressée à la MAC du routeur. Regarde bien dans la vidéo ce qui change et ce qui ne change pas en chemin.</p>
+<p>Le message vers un autre réseau est mis dans une enveloppe IP, qu'on appelle un <strong>paquet</strong>. Le paquet porte l'adresse IP de l'expéditeur et celle du destinataire final. Puis ce paquet est lui-même glissé dans une trame (chapitre 2), adressée à la MAC du routeur. Regarde bien dans l'animation ce qui change et ce qui ne change pas en chemin.</p>
 <figure class="anim" data-anim="film-routeur"></figure>
 <aside class="encadre repere"><p><strong>La règle d'or du voyage :</strong> les adresses IP (expéditeur et destinataire final) <strong>ne changent pas</strong> du début à la fin. Les adresses MAC, elles, <strong>changent à chaque étape</strong>, car elles ne servent qu'à traverser une rue. Comme une lettre : l'adresse sur l'enveloppe ne change pas, mais le facteur, lui, change à chaque centre de tri.</p></aside>
 <aside class="encadre probleme"><p><strong>La question qui se pose maintenant :</strong> pour envoyer la trame au routeur, il faut l'adresse MAC du routeur. Or on ne connaît que son adresse IP (<code>192.168.1.1</code>). Comment trouver une adresse MAC quand on connaît l'adresse IP ?</p></aside>

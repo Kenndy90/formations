@@ -2,7 +2,8 @@
  "titre": "Réseaux informatiques, pour débutant",
  "description": "Pour quelqu'un qui part de zéro. On part du problème qui a fait naître le réseau, puis on le construit étape par étape : chaque nouveau problème (plus de machines, d'autres réseaux, des intrus…) amène la solution suivante. Onze chapitres, des animations et des vidéos commentées, et deux chapitres pour travailler en entreprise : les tâches courantes et le dépannage.",
  "scripts": [
-  "animations.js"
+  "animations.js",
+  "videos.js"
  ],
  "parties": [
   {
@@ -12,7 +13,8 @@
    "titre": "Chapitre 0 — Le réseau, c'est quoi et pour quoi faire ?",
    "sommaire": "Quoi, qui, où, quand, pourquoi",
    "fichier": "parties/ch00.html",
-   "animations": 1
+   "animations": 2,
+   "video": "video-ch00"
   },
   {
    "id": "ch01",
@@ -21,7 +23,8 @@
    "titre": "Chapitre 1 — Faire voyager une information entre deux machines",
    "sommaire": "Des bits au signal",
    "fichier": "parties/ch01.html",
-   "animations": 6
+   "animations": 7,
+   "video": "video-ch01"
   },
   {
    "id": "ch02",
@@ -30,7 +33,8 @@
    "titre": "Chapitre 2 — Passer de deux machines à plusieurs, dans une même pièce",
    "sommaire": "Le réseau local",
    "fichier": "parties/ch02.html",
-   "animations": 3
+   "animations": 4,
+   "video": "video-ch02"
   },
   {
    "id": "ch03",
@@ -39,7 +43,8 @@
    "titre": "Chapitre 3 — Relier des réseaux entre eux, jusqu'au monde entier",
    "sommaire": "IP et routage",
    "fichier": "parties/ch03.html",
-   "animations": 5
+   "animations": 6,
+   "video": "video-ch03"
   },
   {
    "id": "ch04",
@@ -48,7 +53,8 @@
    "titre": "Chapitre 4 — Livrer au bon programme, sans rien perdre",
    "sommaire": "Ports, TCP et UDP",
    "fichier": "parties/ch04.html",
-   "animations": 2
+   "animations": 3,
+   "video": "video-ch04"
   },
   {
    "id": "ch05",
@@ -57,7 +63,8 @@
    "titre": "Chapitre 5 — Rendre le réseau facile à utiliser",
    "sommaire": "DHCP, DNS, web",
    "fichier": "parties/ch05.html",
-   "animations": 3
+   "animations": 4,
+   "video": "video-ch05"
   },
   {
    "id": "ch06",
@@ -66,7 +73,8 @@
    "titre": "Chapitre 6 — Protéger le réseau des intrus",
    "sommaire": "La sécurité",
    "fichier": "parties/ch06.html",
-   "animations": 2
+   "animations": 3,
+   "video": "video-ch06"
   },
   {
    "id": "ch07",
@@ -75,7 +83,8 @@
    "titre": "Chapitre 7 — Organiser le réseau d'une entreprise",
    "sommaire": "Le réseau d'entreprise",
    "fichier": "parties/ch07.html",
-   "animations": 1
+   "animations": 2,
+   "video": "video-ch07"
   },
   {
    "id": "ch08",
@@ -84,7 +93,8 @@
    "titre": "Chapitre 8 — Tes outils pour parler aux machines",
    "sommaire": "Les outils",
    "fichier": "parties/ch08.html",
-   "animations": 0
+   "animations": 1,
+   "video": "video-ch08"
   },
   {
    "id": "ch09",
@@ -93,7 +103,8 @@
    "titre": "Chapitre 9 — En entreprise : les tâches courantes et comment procéder",
    "sommaire": "Tâches courantes",
    "fichier": "parties/ch09.html",
-   "animations": 0
+   "animations": 1,
+   "video": "video-ch09"
   },
   {
    "id": "ch10",
@@ -102,7 +113,8 @@
    "titre": "Chapitre 10 — En entreprise : trouver et réparer une panne",
    "sommaire": "Le dépannage",
    "fichier": "parties/ch10.html",
-   "animations": 1
+   "animations": 2,
+   "video": "video-ch10"
   }
  ]
 }

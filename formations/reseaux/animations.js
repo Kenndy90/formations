@@ -3,7 +3,7 @@
    Les vidéos commentées (tag « Vidéo commentée ») utilisent Kit.film : scènes dessinées + voix off du navigateur. */
 (function () {
   const { define, el, svg, stage, seg, sequence, film, ip } = window.Kit;
-  const VIDEO = 'Vidéo commentée';
+  const PAS = 'Animation pas à pas';
 
   /* ---------- petits outils de dessin ---------- */
   function box(s, x, y, w, h, label, o) {
@@ -57,11 +57,11 @@
 
   /* ======================= Chapitre 0 ======================= */
   define('film-voyage', {
-    titre: 'Le voyage de « Salut », d\'Abidjan à Paris', tag: VIDEO,
+    titre: 'Le voyage de « Salut », d\'Abidjan à Paris', tag: PAS,
     init(body, ctx) {
       const Y = 160;
       const P = { pc: 50, sw: 150, box: 245, cl: 360, box2: 480, tel: 590 };
-      film(body, ctx, {
+      film(body, ctx, { voix: false,
         w: 640, h: 290,
         base(s) {
           txt(s, 120, 30, 'Chez Awa (Abidjan)', { cls: 's-txt-m' });
@@ -130,10 +130,10 @@
   });
 
   define('film-bits', {
-    titre: 'Dans ton PC : de la touche A aux bits', tag: VIDEO,
+    titre: 'Dans ton PC : de la touche A aux bits', tag: PAS,
     init(body, ctx) {
       const K = [20, 190], CPU = [235, 85], RAM = [425, 85], NIC = [540, 200];
-      film(body, ctx, {
+      film(body, ctx, { voix: false,
         w: 640, h: 290,
         base(s) {
           svg(s, 'rect', { x: 130, y: 20, width: 470, height: 255, rx: 12, class: 's-line', 'stroke-width': 2, 'stroke-dasharray': '6 5', fill: 'none' });
@@ -233,7 +233,7 @@
   });
 
   define('film-signal', {
-    titre: 'Comment les bits voyagent dans le câble', tag: VIDEO,
+    titre: 'Comment les bits voyagent dans le câble', tag: PAS,
     init(body, ctx) {
       const bits = '10110010'.split(''), x0 = 120, x1 = 520, w = (x1 - x0) / 8, hi = 95, lo = 135;
       function wave(s, upto, dx) {
@@ -241,7 +241,7 @@
         bits.forEach((b, i) => { if (i >= upto) return; const y = b === '1' ? hi : lo; const a = x0 + w * i + (dx || 0), z = a + w; d += `${i ? 'L' : 'M'}${a},${y} L${z},${y} `; });
         return d;
       }
-      film(body, ctx, {
+      film(body, ctx, { voix: false,
         w: 640, h: 290,
         base(s) {
           box(s, 10, 90, 90, 50, 'Carte\nréseau A', { acc: true });
@@ -406,14 +406,14 @@
   });
 
   define('film-switch', {
-    titre: 'Le switch apprend où est chaque machine', tag: VIDEO,
+    titre: 'Le switch apprend où est chaque machine', tag: PAS,
     init(body, ctx) {
       const PCX = { A: 70, B: 170, C: 270, D: 370 }, PY = 45, SY = 175, port = { A: 1, B: 2, C: 3, D: 4 };
       const TX = 450;
       const up = k => [[PCX[k], PY + 22], [PCX[k], SY - 18]];
       const down = k => [[PCX[k], SY - 18], [PCX[k], PY + 22]];
       function row(s, i, mac, p) { txt(s, TX + 40, 92 + i * 26, mac, { cls: 's-mono' }); txt(s, TX + 130, 92 + i * 26, 'port ' + p, { cls: 's-mono' }); }
-      film(body, ctx, {
+      film(body, ctx, { voix: false,
         w: 640, h: 260,
         base(s) {
           Object.keys(PCX).forEach(k => { line(s, PCX[k], PY + 18, PCX[k], SY - 18); box(s, PCX[k] - 34, PY - 20, 68, 40, 'PC ' + k); txt(s, PCX[k] + 14, SY - 26, 'port ' + port[k], { cls: 's-txt-m', anchor: 'start', size: 10 }); });
@@ -472,7 +472,7 @@
   });
 
   define('film-routeur', {
-    titre: 'Passer d\'un réseau à l\'autre par le routeur', tag: VIDEO,
+    titre: 'Passer d\'un réseau à l\'autre par le routeur', tag: PAS,
     init(body, ctx) {
       const Y = 110, PC = 60, SW = 175, R = 320, SRV = 570;
       function label(s, ipS, ipD, macS, macD, changed) {
@@ -487,7 +487,7 @@
         return g;
       }
       const clearLab = s => s.querySelectorAll('[data-lab]').forEach(e => e.remove());
-      film(body, ctx, {
+      film(body, ctx, { voix: false,
         w: 640, h: 280,
         base(s) {
           svg(s, 'rect', { x: 10, y: 30, width: 290, height: 140, rx: 10, class: 's-line', fill: 'none', 'stroke-dasharray': '5 4' });
@@ -663,7 +663,7 @@
         if (it.note) txt(s, (x1 + x2) / 2, y + 15, it.note, { cls: 's-txt-m' });
       });
     }
-    film(body, ctx, {
+    film(body, ctx, { voix: false,
       w: W, h: H,
       base(s) {
         row = 0;
@@ -678,7 +678,7 @@
   }
 
   define('film-tcp', {
-    titre: 'TCP : poignée de main, accusés de réception et renvoi', tag: VIDEO,
+    titre: 'TCP : poignée de main, accusés de réception et renvoi', tag: PAS,
     init(body, ctx) {
       seqFilm(body, ctx, ['Ton navigateur', 'Serveur web'], [
         { dit: 'Ton navigateur veut récupérer une page sur le serveur web. Avec TCP, on vérifie d\'abord que l\'autre est prêt.' },
@@ -753,7 +753,7 @@
   });
 
   define('film-web', {
-    titre: 'Tout le cours en une seconde : tu tapes une adresse web', tag: VIDEO,
+    titre: 'Tout le cours en une seconde : tu tapes une adresse web', tag: PAS,
     init(body, ctx) {
       seqFilm(body, ctx, ['Ton PC', 'Serveur DNS', 'Serveur web'], [
         { dit: 'Tu tapes www.exemple.fr et tu appuies sur Entrée. Ton PC a déjà reçu, par DHCP, son adresse, son masque, sa passerelle et son serveur DNS.' },
@@ -773,10 +773,10 @@
 
   /* ======================= Chapitre 6 ======================= */
   define('film-chiffrement', {
-    titre: 'Le chiffrement : l\'intrus ne voit que du charabia', tag: VIDEO,
+    titre: 'Le chiffrement : l\'intrus ne voit que du charabia', tag: PAS,
     init(body, ctx) {
       const Y = 120, A = 70, B = 570, I = 320;
-      film(body, ctx, {
+      film(body, ctx, { voix: false,
         w: 640, h: 270,
         base(s) {
           line(s, A + 45, Y, B - 45, Y);
